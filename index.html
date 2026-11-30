@@ -1,1 +1,31 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f7f9"><title>墨页 · Mòyè</title><link rel="icon" href="/moye.svg"></head><body style="margin:0"><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#f6f7f9">
+    <title>墨页 · Mòyè</title>
+    <style>
+      body { margin: 0; }
+      .open-moye { max-width: 32rem; margin: 16vh auto; padding: 1.5rem; font: 16px/1.75 "Microsoft YaHei UI", sans-serif; color: #292b2f; }
+      .open-moye h1 { font: 600 36px Georgia, serif; }
+      .open-moye a { display: inline-block; padding: .5rem 1.1rem; border-radius: 6px; background: #282c30; color: white; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <main class="open-moye">
+        <h1>墨页 · Mòyè</h1>
+        <p>打开桌面编辑器，继续使用你的本地 Markdown 文稿。</p>
+        <a href="moye-mdreader://open">打开墨页</a>
+        <p>首次使用，请先运行项目 release 文件夹中的 Windows 安装程序。</p>
+      </main>
+    </div>
+    <script type="module">
+      if (location.protocol !== 'file:') {
+        document.querySelector('.open-moye').hidden = true;
+        import('/src/main.tsx').catch(() => { document.querySelector('.open-moye').hidden = false; });
+      }
+    </script>
+  </body>
+</html>

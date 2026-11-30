@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Management;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -61,36 +65,85 @@ internal static class Launcher {
         return uri.AbsoluteUri;
     }
 
-    private static string Browser() {
+    private static IEnumerable<string> Browsers() {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Environment.SpecialFolder folder in new Environment.SpecialFolder[]{
                 Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData}) {
             foreach (string entry in new string[]{@"Microsoft\Edge\Application\msedge.exe", @"Google\Chrome\Application\chrome.exe"}) {
                 string file = Path.Combine(Environment.GetFolderPath(folder), entry);
-                if (File.Exists(file)) return file;
+                if (File.Exists(file) && seen.Add(file)) yield return file;
             }
         }
-        throw new FileNotFoundException("请安装 Microsoft Edge 或 Google Chrome 后打开墨页。");
+    }
+
+    private delegate bool WindowCallback(IntPtr hwnd, IntPtr ignored);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowCallback callback, IntPtr ignored);
+    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int length);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
+    private static IntPtr EditorWindow(int startedPid, string profile) {
+        IntPtr match = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr hwnd, IntPtr ignored) {
+            if (!IsWindowVisible(hwnd)) return true;
+            var title = new StringBuilder(512);
+            GetWindowText(hwnd, title, title.Capacity);
+            if (!title.ToString().StartsWith("墨页 · Mòyè", StringComparison.Ordinal)) return true;
+            uint pid;
+            GetWindowThreadProcessId(hwnd, out pid);
+            if (pid != startedPid) {
+                // Chromium can hand the URL to an existing process for this profile.
+                try {
+                    using (var proc = new ManagementObject("Win32_Process.Handle='" + pid + "'")) {
+                        string command = Convert.ToString(proc["CommandLine"]);
+                        string argument = @"(?:^|\s)""?--user-data-dir=""?" + Regex.Escape(profile) + @"""?(?=\s|$)";
+                        if (!Regex.IsMatch(command, argument, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) return true;
+                    }
+                } catch (ManagementException) { return true; }
+            }
+            match = hwnd;
+            return false;
+        }, IntPtr.Zero);
+        return match;
+    }
+
+    private static bool TryWindow(string browser, string profile, string address) {
+        string args = "--app=\"" + address + "\" --user-data-dir=\"" + profile +
+            "\" --no-first-run --no-default-browser-check --disable-background-mode --disable-features=msEdgeFirstRunExperience";
+        using (Process starter = Process.Start(new ProcessStartInfo(browser, args) { UseShellExecute = false })) {
+            DateTime timeout = DateTime.UtcNow.AddSeconds(12);
+            do {
+                if (server.HasExited) throw new IOException("本地服务已退出。请重新打开墨页。");
+                IntPtr window = EditorWindow(starter.Id, profile);
+                if (window != IntPtr.Zero) {
+                    // Minimized windows and windows in a shared browser process still own the session.
+                    while (IsWindow(window)) {
+                        if (server.WaitForExit(400)) throw new IOException("本地服务已退出。请重新打开墨页。");
+                    }
+                    return true;
+                }
+                Thread.Sleep(200);
+            } while (DateTime.UtcNow < timeout);
+            return false;
+        }
     }
 
     private static void OpenWindow(string address) {
-        string profile = Path.Combine(data, "browser");
-        string args = "--app=\"" + address + "\" --user-data-dir=\"" + profile +
-            "\" --no-first-run --no-default-browser-check --disable-background-mode --disable-features=msEdgeFirstRunExperience";
-        ProcessStartInfo start = new ProcessStartInfo(Browser(), args);
-        start.UseShellExecute = false;
-        using (Process window = Process.Start(start)) {
-            bool shown = false;
-            int hiddenSeconds = 0;
-            while (!window.WaitForExit(1000)) {
-                window.Refresh();
-                if (window.MainWindowHandle != IntPtr.Zero) {
-                    shown = true;
-                    hiddenSeconds = 0;
-                } else if (shown && ++hiddenSeconds >= 4) {
-                    break;
-                }
-                if (server.HasExited) throw new IOException("本地服务已退出。请重新打开墨页。");
-            }
+        string first = null;
+        foreach (string browser in Browsers()) {
+            bool primary = first == null;
+            if (primary) first = browser;
+            string profile = Path.Combine(data, primary ? "browser" : "browser-" + Path.GetFileNameWithoutExtension(browser));
+            if (TryWindow(browser, profile, address)) return;
+        }
+        if (first == null) throw new FileNotFoundException("请安装 Microsoft Edge 或 Google Chrome 后打开墨页。");
+        // Also allow a clean profile on machines that have only one browser installed.
+        if (!TryWindow(first, Path.Combine(data, "browser-recovery"), address)) {
+            throw new IOException("编辑窗口未能打开。请检查本机 Edge 或 Chrome，并重新启动墨页。");
         }
     }
 
@@ -105,6 +158,15 @@ internal static class Launcher {
             bool first;
             using (Mutex mutex = new Mutex(true, @"Local\Moye-Desktop" + (verify ? "-test" : ""), out first)) {
                 if (!first) {
+                    if (!verify) {
+                        foreach (string name in new string[]{"browser", "browser-chrome", "browser-msedge", "browser-recovery"}) {
+                            IntPtr existing = EditorWindow(0, Path.Combine(data, name));
+                            if (existing == IntPtr.Zero) continue;
+                            if (IsIconic(existing)) ShowWindow(existing, 9);
+                            SetForegroundWindow(existing);
+                            return 0;
+                        }
+                    }
                     if (!verify) MessageBox.Show("墨页已打开。", "墨页");
                     return verify ? 2 : 0;
                 }

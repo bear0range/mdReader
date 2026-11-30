@@ -60,7 +60,7 @@ try {
     }
     [IO.File]::WriteAllText((Join-Path $stage 'version.json'), ($info | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
     $icon = "/win32icon:$root\desktop\moye.ico"
-    & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/out:$stage\Moye.exe" /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll (Join-Path $root 'desktop\Launcher.cs')
+    & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/out:$stage\Moye.exe" /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Management.dll (Join-Path $root 'desktop\Launcher.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
     $stub = Join-Path $scratch 'setup.exe'
     & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/out:$stub" /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll (Join-Path $root 'desktop\Setup.cs')

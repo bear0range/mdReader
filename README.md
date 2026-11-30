@@ -6,7 +6,9 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 
 ![墨页桌面工作台](docs/screenshots/workspace.png)
 
-在交付机器双击 **release/Moye-1.0.0-win-x64-Setup.exe**，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+在交付机器双击 **release/Moye-1.0.1-win-x64-Setup.exe**，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+
+安装后也可双击仓库根目录的 `index.html`，点击“打开墨页”。浏览器第一次询问是否打开外部应用时，选择打开。该按钮调用当前 Windows 用户的桌面安装；运行开发服务器时，相同入口直接显示编辑器。
 
 1. 点击左上工作区选择器，浏览或输入本地文件夹。左栏可创建文件和目录，文件右侧菜单可移动、改名和移入回收目录。
 2. 点击文档开始输入。顶部工具栏可设置标题、列表、表格与强调，右侧大纲可跳转。源码视图支持直接输入 Markdown、LaTeX 和 Mermaid 围栏。停止输入后自动保存，Ctrl+S 可立即保存。Ctrl+E 切换源码，Ctrl+K 搜索文件，Ctrl+N 新建。
@@ -32,7 +34,7 @@ pnpm start
 pnpm run check
 node scripts/bundle.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
-node tests/updates-desktop.mjs release/Moye-1.0.0-win-x64-Setup.exe --window
+node tests/updates-desktop.mjs release/Moye-1.0.1-win-x64-Setup.exe --window
 ```
 
 check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。

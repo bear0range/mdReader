@@ -8,6 +8,7 @@ using System.Threading;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
@@ -56,10 +57,16 @@ internal static class Setup {
                 if (Guid.TryParseExact(previous, "N", out prev) && ReadVersion(Path.Combine(versions, previous)) >= incoming) return;
             }
             string starter = Path.Combine(root, "Moye.exe");
-            if (!File.Exists(starter)) {
-                string tempLauncher = starter + "." + id;
-                File.Copy(Path.Combine(app, "Moye.exe"), tempLauncher);
-                File.Move(tempLauncher, starter);
+            string tempLauncher = starter + "." + id;
+            File.Copy(Path.Combine(app, "Moye.exe"), tempLauncher);
+            try {
+                if (File.Exists(starter)) {
+                    // Keep the running image under a backup name during an in-app upgrade.
+                    string backup = Path.Combine(app, "PreviousLauncher.exe");
+                    File.Replace(tempLauncher, starter, backup);
+                } else File.Move(tempLauncher, starter);
+            } finally {
+                if (File.Exists(tempLauncher)) File.Delete(tempLauncher);
             }
             if (shortcut) CreateShortcut(starter);
             string next = pointer + "." + id;
@@ -81,6 +88,14 @@ internal static class Setup {
         link.TargetPath = target;
         link.WorkingDirectory = Path.GetDirectoryName(target);
         link.Save();
+        using (RegistryKey scheme = Registry.CurrentUser.CreateSubKey(@"Software\Classes\moye-mdreader")) {
+            scheme.SetValue("", "URL:墨页 Markdown 编辑器");
+            scheme.SetValue("URL Protocol", "");
+            using (RegistryKey open = scheme.CreateSubKey(@"shell\open\command")) {
+                // This scheme opens the UI only. Never pass URL contents to the shell.
+                open.SetValue("", "\"" + target + "\"");
+            }
+        }
     }
 
     [STAThread]

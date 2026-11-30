@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const installer = path.resolve(process.argv[2] || 'release/Moye-1.0.0-win-x64-Setup.exe');
+const installer = path.resolve(process.argv[2] || 'release/Moye-1.0.1-win-x64-Setup.exe');
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'moye-desktop-'));
 const root = path.join(temp, 'app');
 const data = path.join(temp, '独立文稿');

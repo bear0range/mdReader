@@ -39,7 +39,7 @@ async function* readURL(raw, limit, localFeed) {
 }
 
 function readRelease() {
-  if (!process.env.MOYE_RELEASE_FILE) return { version: '1.0.0' };
+  if (!process.env.MOYE_RELEASE_FILE) return { version: '1.0.1' };
   return JSON.parse(readFileSync(process.env.MOYE_RELEASE_FILE, 'utf8').replace(/^\uFEFF/, ''));
 }
 

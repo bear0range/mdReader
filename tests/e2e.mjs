@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const dir = await mkdtemp(join(tmpdir(), 'moye-acceptance-'));
@@ -66,6 +67,10 @@ try {
     args: ['--disable-background-networking'],
   });
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(pathToFileURL(resolve('index.html')).href);
+  const desktopEntry = page.getByRole('link', { name: '打开墨页' });
+  await desktopEntry.waitFor({ state: 'visible' });
+  assert.equal(await desktopEntry.getAttribute('href'), 'moye-mdreader://open');
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
