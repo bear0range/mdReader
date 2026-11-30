@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.tools/
+release/
+test-results/
+*.log
+.env
+.tmp/
+
