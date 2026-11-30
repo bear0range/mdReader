@@ -125,8 +125,19 @@ function codeNode(node: PMNode, view: EditorView, getPos: Position): NodeView {
 }
 import { TextSelection } from 'prosemirror-state';
 
+function editorBreak(): NodeView {
+  const dom = el('span', 'md-editor-break'),
+    marker = el('span', 'md-break-mark');
+  marker.setAttribute('aria-hidden', 'true');
+  const br = el('br');
+  br.dataset.softBreak = '';
+  dom.append(br, marker);
+  return { dom };
+}
 export function editorNodeViews(docKey: string) {
   return {
+    soft_break: editorBreak,
+    hard_break: editorBreak,
     display_math: codeNode,
     code_block: codeNode,
     inline_math(node: PMNode, view: EditorView, getPos: Position): NodeView {

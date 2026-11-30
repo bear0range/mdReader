@@ -153,3 +153,167 @@
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* The gutters belong to existing text blocks. The unoccupied writing canvas has no rule. */
+.moye-editor :is(p, h1, h2, h3, h4, h5, h6) {
+  position: relative;
+}
+.moye-editor :is(p, h1, h2, h3, h4, h5, h6)::before,
+.md-source-line::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 0.8em;
+  top: 0.52em;
+  left: -0.72rem;
+  border-radius: 2px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--muted, #84919d) 45%, transparent);
+}
+.moye-editor .md-active-block:is(p, h1, h2, h3, h4, h5, h6)::before {
+  opacity: 0;
+}
+.md-active-line {
+  background: color-mix(in srgb, var(--accent, #32829c) 7%, transparent);
+  border-radius: 2px;
+}
+.md-active-block:has(> .ProseMirror-trailingBreak):not(:has(.md-active-line)) {
+  background: color-mix(in srgb, var(--accent, #32829c) 6%, transparent);
+}
+.md-line-anchor {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  position: relative;
+  pointer-events: none;
+  vertical-align: baseline;
+  user-select: none;
+}
+.md-line-anchor::before,
+.md-source-active::before {
+  background: var(--muted, #84919d);
+  width: 3px;
+}
+.md-line-anchor::before {
+  position: absolute;
+  content: '';
+  left: -0.72rem;
+  bottom: -0.06em;
+  width: 3px;
+  height: 1em;
+  border-radius: 2px;
+}
+.md-line-anchor[data-bold='true']::before,
+.md-source-active[data-bold='true']::before {
+  background: var(--bold-ink, #477ab4);
+}
+.md-line-anchor[data-italic='true']::before,
+.md-source-active[data-italic='true']::before {
+  background: var(--italic-ink, #aa752f);
+}
+.md-line-anchor[data-italic='true'][data-bold='true']::before,
+.md-source-active[data-italic='true'][data-bold='true']::before {
+  background: linear-gradient(
+    to bottom,
+    var(--bold-ink, #477ab4) 0 50%,
+    var(--italic-ink, #aa752f) 50% 100%
+  );
+}
+.moye-source-frame {
+  position: relative;
+  width: 100%;
+  min-height: 65vh;
+}
+.md-source-lines,
+.moye-source-frame .moye-source {
+  font:
+    15px/1.8 Consolas,
+    'Cascadia Code',
+    'Microsoft YaHei UI',
+    monospace;
+  letter-spacing: normal;
+  text-indent: 0;
+  tab-size: 4;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.md-source-lines {
+  pointer-events: none;
+  color: transparent;
+  user-select: none;
+  width: 100%;
+}
+.md-source-line {
+  position: relative;
+  min-height: 1.8em;
+}
+.md-source-active {
+  background: color-mix(in srgb, var(--accent, #32829c) 7%, transparent);
+  border-radius: 2px;
+}
+.moye-source-frame .moye-source {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+}
+.moye-editor :is(p, h1, h2, h3, h4, h5, h6):nth-child(even):not(.md-active-block)::before,
+.md-source-line:nth-child(even):not(.md-source-active)::before {
+  background: color-mix(in srgb, var(--accent, #397b89) 48%, transparent);
+}
+
+.moye-editor :is(.md-active-block, .md-active-line),
+.md-source-active {
+  --editor-line-fill: color-mix(in srgb, var(--muted, #85929b) 9%, transparent);
+}
+.moye-editor [data-bold='true'],
+.md-source-active[data-bold='true'] {
+  --editor-line-fill: var(--bold-fill, #e7effb);
+}
+.moye-editor [data-italic='true'],
+.md-source-active[data-italic='true'] {
+  --editor-line-fill: var(--italic-fill, #fbefda);
+}
+.moye-editor [data-italic='true'][data-bold='true'],
+.md-source-active[data-italic='true'][data-bold='true'] {
+  --editor-line-fill: color-mix(
+    in srgb,
+    var(--bold-fill, #e7effb) 55%,
+    var(--italic-fill, #fbefda)
+  );
+}
+.moye-editor
+  :is(p, h1, h2, h3, h4, h5, h6, th, td).md-active-block:not(
+    :has(br[data-soft-break], br:not(.ProseMirror-trailingBreak))
+  ),
+.moye-editor .md-active-line,
+.md-source-line.md-source-active {
+  background-color: var(--editor-line-fill);
+}
+.md-break-mark {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+}
+.md-break-mark::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 0.8em;
+  bottom: 0;
+  left: -0.72rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent, #397b89) 45%, transparent);
+}

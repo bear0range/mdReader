@@ -89,6 +89,7 @@ export default function App() {
     [exporting, setExporting] = useState(false);
   const [selection, setSelection] = useState(''),
     [range, setRange] = useState<{ start: number; end: number } | null>(null);
+  const [marks, setMarks] = useState({ bold: false, italic: false });
   const editor = useRef<EditorRef>(null),
     search = useRef<HTMLInputElement>(null),
     tabs = useRef<HTMLDivElement>(null);
@@ -603,6 +604,13 @@ export default function App() {
                     <IconButton
                       key={key}
                       label={title}
+                      title={
+                        key === 'bold' || key === 'italic'
+                          ? `${title}（选中文字或光标所在行）`
+                          : title
+                      }
+                      data-format={key}
+                      aria-pressed={key === 'bold' || key === 'italic' ? marks[key] : undefined}
                       disabled={!available}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => format(key)}
@@ -676,6 +684,7 @@ export default function App() {
                       onChange={(text) => w.edit(d.path, text)}
                       onImage={addImage}
                       onSelection={select}
+                      onFormatState={setMarks}
                       onError={setNotice}
                     />
                   </div>

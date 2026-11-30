@@ -17,14 +17,15 @@ import { createRoot } from 'react-dom/client'
 import Editor from '/src/editor/Editor.tsx'
 function Fixture() {
   const [text,setText] = useState(${JSON.stringify(fixture)}), [source,setSource] = useState(false)
-  const editor = useRef(null)
+  const editor = useRef(null), [formatState,setFormatState]=useState({bold:false,italic:false})
   return React.createElement(React.Fragment,null,
     React.createElement('button',{id:'mode',onClick:()=>setSource(v=>!v)},'切换'),
     ...${JSON.stringify(fileCases)}.map((value,index)=>React.createElement('button',{key:index,id:'case'+index,onClick:()=>{setSource(false);setText(value)}},'换行样例')),
     React.createElement('button',{id:'range',onMouseDown:e=>e.preventDefault(),onClick:e=>e.target.textContent=JSON.stringify(editor.current.getSelectionRange())},'范围'),
     React.createElement('button',{id:'replace',onMouseDown:e=>e.preventDefault(),onClick:()=>editor.current.replaceSelection('新文字')},'替换'),
     React.createElement('button',{id:'jump',onClick:()=>editor.current.scrollToHeading(1)},'跳转'),
-    React.createElement(Editor,{ref:editor,docKey:'笔记/文档.md',value:text,onChange:setText,source,onSelection:()=>{},
+    ...['bold','italic','code','strike','h2','bullet','ordered','quote'].map(action=>React.createElement('button',{key:action,id:action,onMouseDown:e=>e.preventDefault(),onClick:()=>editor.current.format(action),'aria-pressed':formatState[action]||false},action)),
+    React.createElement(Editor,{ref:editor,onFormatState:setFormatState,docKey:'笔记/文档.md',value:text,onChange:setText,source,onSelection:()=>{},
       onImage:async file=>'图片/'+encodeURIComponent(file.name),onError:err=>{throw Error(err)}}),
     React.createElement('output',{id:'raw'},text),
     React.createElement('button',{id:'selected',onMouseDown:e=>e.preventDefault(),onClick:e=>e.target.textContent=editor.current.getSelection()},'选择'),
@@ -209,6 +210,151 @@ try {
     });
     await page.locator('#jump').click();
     assert.equal(await page.evaluate(() => window.jumpedHeading), '后续标题');
+  }
+  await page.locator('#mode').click();
+  await field.fill('第一行\n当前行\n最后行\n\n');
+  const unformatted = await raw.textContent();
+  await field.evaluate((el) => {
+    el.focus();
+    el.setSelectionRange(5, 5);
+  });
+  await page.locator('#bold').click();
+  await page.waitForFunction(
+    (expected) => document.getElementById('raw').textContent === expected,
+    unformatted.replace('当前行', '**当前行**'),
+  );
+  await page.waitForFunction(
+    () => document.getElementById('bold').getAttribute('aria-pressed') === 'true',
+  );
+  await page.locator('#italic').click();
+  await page.waitForFunction(() =>
+    document.querySelector('.md-source-active[data-bold=true][data-italic=true]'),
+  );
+  await page.locator('#bold').click();
+  assert.equal(await field.inputValue(), '第一行\n*当前行*\n最后行\n\n');
+  await page.locator('#italic').click();
+  assert.equal(await field.inputValue(), '第一行\n当前行\n最后行\n\n');
+  assert.equal(await page.locator('.md-source-line').count(), 5);
+  await field.evaluate((el) => {
+    el.focus();
+    const i = el.value.indexOf('当前');
+    el.setSelectionRange(i, i + 2);
+  });
+  await page.locator('#bold').click();
+  assert.match(await field.inputValue(), /\*\*当前\*\*行/);
+  await page.locator('#mode').click();
+  await rich.locator('strong').click();
+  await page.keyboard.press('End');
+  await page.locator('#italic').click();
+  assert.equal((await rich.locator('em').allTextContents()).join(''), '当前行');
+  await rich.locator('p').last().click();
+  await page.keyboard.press('Enter');
+  assert.ok((await rich.locator('p').count()) >= 3);
+  const afterEnter = await raw.textContent();
+  await page.locator('#mode').click();
+  assert.ok((await field.inputValue()).endsWith('\n\n'));
+  await field.fill('代码\n\n```js\nconst a=1\n```');
+  await field.evaluate((el) => {
+    el.focus();
+    const i = el.value.indexOf('const');
+    el.setSelectionRange(i + 2, i + 2);
+  });
+  await page.locator('#bold').click();
+  assert.equal(await field.inputValue(), '代码\n\n```js\nconst a=1\n```');
+  await field.fill(afterEnter);
+  // Source formatting uses complete selected/touched lines and exact original terminators.
+  await page.locator('#case0').click();
+  await page.locator('#mode').click();
+  await field.evaluate((el) => {
+    const p = el.value.indexOf('需要') + 1;
+    el.focus();
+    el.setSelectionRange(p, p);
+  });
+  await page.locator('#h2').click();
+  const headed = fileCases[0].replace('需要改写', '## 需要改写');
+  assert.equal(await raw.textContent(), headed);
+  await page.locator('#bullet').click();
+  assert.equal(await raw.textContent(), headed.replace('## 需要改写', '- ## 需要改写'));
+  await page.locator('#ordered').click();
+  await page.locator('#quote').click();
+  assert.equal(await raw.textContent(), headed.replace('## 需要改写', '> 1. ## 需要改写'));
+  await field.fill('AAAA\nBBBB\nCCCC');
+  await field.evaluate((el) => {
+    el.focus();
+    el.setSelectionRange(2, 7);
+  });
+  await page.locator('#ordered').click();
+  assert.equal(await field.inputValue(), '1. AAAA\n2. BBBB\nCCCC');
+  await field.fill('**abcdef**');
+  await field.evaluate((el) => {
+    el.focus();
+    el.setSelectionRange(4, 6);
+  });
+  await page.locator('#bold').click();
+  assert.equal(await field.inputValue(), '**ab**cd**ef**');
+  assert.equal(
+    await field.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd)),
+    'cd',
+  );
+  // Both logical line edges stay inside newly applied source markers.
+  for (const pos of [0, 3]) {
+    await field.fill('甲乙丙');
+    await field.evaluate((el, p) => {
+      el.focus();
+      el.setSelectionRange(p, p);
+    }, pos);
+    await page.locator('#bold').click();
+    await page.keyboard.insertText('新');
+    assert.equal(await field.inputValue(), pos === 0 ? '**新甲乙丙**' : '**甲乙丙新**');
+  }
+  await field.fill('');
+  await field.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#italic').click();
+  assert.equal((await field.inputValue()).trim(), '');
+  await cdp.send('Input.imeSetComposition', { text: 'ceshi', selectionStart: 5, selectionEnd: 5 });
+  await cdp.send('Input.imeSetComposition', { text: '测试', selectionStart: 2, selectionEnd: 2 });
+  await cdp.send('Input.insertText', { text: '测试' });
+  await page.waitForFunction(() => document.querySelector('.moye-source').value.endsWith('*测试*'));
+  await page.keyboard.press('Control+z');
+  assert.ok(!(await field.inputValue()).includes('ceshi'));
+  const syntaxCases = [
+    { text: '**abcd** xyz', selection: 'cd** xy', expected: '**abcd xy**z', visual: 'abcd xyz' },
+    {
+      text: '[guide](https://example.org) next',
+      selection: 'ide](https://example.org) ne',
+      expected: '[gu**ide**](https://example.org) **ne**xt',
+      visual: 'guide next',
+      href: 'https://example.org',
+    },
+    {
+      text: 'a bold text',
+      selection: ' bold ',
+      expected: 'a **bold** text',
+      visual: 'a bold text',
+    },
+  ];
+  for (const sample of syntaxCases) {
+    await field.fill(sample.text);
+    await field.evaluate((el, selected) => {
+      el.focus();
+      const a = el.value.indexOf(selected);
+      el.setSelectionRange(a, a + selected.length);
+    }, sample.selection);
+    await page.locator('#bold').click();
+    assert.equal(await field.inputValue(), sample.expected);
+    await page.locator('#mode').click();
+    assert.equal(await rich.textContent(), sample.visual);
+    if (sample.href) {
+      const anchors = await rich
+        .locator('a')
+        .evaluateAll((elements) =>
+          elements.map((el) => ({ text: el.textContent, href: el.getAttribute('href') })),
+        );
+      assert.equal(anchors.map((a) => a.text).join(''), 'guide');
+      assert.ok(anchors.every((a) => a.href === sample.href));
+    }
+    await page.locator('#mode').click();
   }
   assert.deepEqual(errors, []);
   console.log(

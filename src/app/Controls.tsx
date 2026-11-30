@@ -13,7 +13,7 @@ export function IconButton({
       {...props}
       className={['icon-button', props.className].filter(Boolean).join(' ')}
       aria-label={label}
-      title={label}
+      title={props.title ?? label}
     >
       {children}
     </button>

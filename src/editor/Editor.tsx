@@ -1,9 +1,18 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { EditorState, TextSelection } from 'prosemirror-state';
+import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Slice } from 'prosemirror-model';
 import { SourceText } from './source';
 import { commands, plugins, uploadAnchors } from './commands';
+import { isMarkAction, richFormatState, type FormatState, type MarkAction } from './line-format';
+import {
+  lineIndex,
+  sourceLines,
+  sourceFormatState,
+  sourceMarkPlan,
+  isBlockAction,
+  sourceBlockPlan,
+} from './source-format';
 import {
   parser,
   readMarkdown,
@@ -32,6 +41,7 @@ export interface EditorProps {
   onChange(text: string): void;
   source: boolean;
   onSelection(text: string): void;
+  onFormatState?(state: FormatState): void;
   onImage(file: File): Promise<string>;
   onError(message: string): void;
 }
@@ -53,7 +63,92 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     () => (props.source ? new SourceText(props.value) : null),
     [props.source, props.value],
   );
+  const lines = useMemo(
+    () => (props.source ? sourceLines(props.value) : []),
+    [props.source, props.value],
+  );
+  const [sourceVisual, setSourceVisual] = useState({ row: 0, bold: false, italic: false });
+  const pending = useRef<{ doc: string; row: number; marks: Set<MarkAction> } | null>(null);
+  const sourceOverride = useRef<string | null>(null);
+  const lastFormat = useRef<FormatState | null>(null);
   const previousSource = useRef(props.source);
+  function notifyFormat(state: FormatState) {
+    if (lastFormat.current?.bold === state.bold && lastFormat.current.italic === state.italic)
+      return;
+    lastFormat.current = state;
+    current.current.onFormatState?.(state);
+  }
+  function refreshSource() {
+    const field = textarea.current;
+    if (!field || !lines.length) return;
+    const row = lineIndex(
+      lines,
+      field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd,
+    );
+    if (
+      pending.current &&
+      (pending.current.doc !== current.current.docKey ||
+        pending.current.row !== row ||
+        field.selectionStart !== field.selectionEnd)
+    )
+      pending.current = null;
+    const state = sourceFormatState(lines, field.selectionStart, field.selectionEnd);
+    if (pending.current) {
+      state.bold = pending.current.marks.has('bold');
+      state.italic = pending.current.marks.has('italic');
+    }
+    const caret =
+      field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd;
+    const lineState =
+      field.selectionStart === field.selectionEnd ? state : sourceFormatState(lines, caret, caret);
+    setSourceVisual((last) =>
+      last.row === row && last.bold === lineState.bold && last.italic === lineState.italic
+        ? last
+        : { row, ...lineState },
+    );
+    notifyFormat(state);
+  }
+  function applySourcePlan(nextRaw: string, start: number, end: number) {
+    const field = textarea.current;
+    if (!field) return;
+    const before = field.value,
+      after = new SourceText(nextRaw).display;
+    let prefix = 0,
+      suffix = 0;
+    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix])
+      prefix++;
+    while (
+      suffix < before.length - prefix &&
+      suffix < after.length - prefix &&
+      before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+    )
+      suffix++;
+    if (before !== after) {
+      sourceOverride.current = nextRaw;
+      field.setSelectionRange(prefix, before.length - suffix);
+      insertSource(after.slice(prefix, after.length - suffix));
+      sourceOverride.current = null;
+    }
+    field.setSelectionRange(start, end);
+  }
+  function applyPending() {
+    const field = textarea.current,
+      p = pending.current;
+    if (!p || !field || p.doc !== current.current.docKey) return;
+    const currentLines = sourceLines(current.current.value);
+    if (!currentLines[p.row]?.text.trim()) return;
+    pending.current = null;
+    let raw = current.current.value,
+      caret = field.selectionEnd;
+    for (const kind of p.marks) {
+      const plan = sourceMarkPlan(sourceLines(raw), caret, caret, kind);
+      if (plan) {
+        raw = plan.raw;
+        caret = plan.start;
+      }
+    }
+    applySourcePlan(raw, caret, caret);
+  }
   const rangeCache = useRef<{
     snapshot: Snapshot;
     from: number;
@@ -95,7 +190,9 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     field.focus();
     if (!document.execCommand('insertText', false, value)) {
       field.setRangeText(value, field.selectionStart, field.selectionEnd, 'end');
-      current.current.onChange(sourceText.edit(field.value, field.selectionEnd));
+      current.current.onChange(
+        sourceOverride.current ?? sourceText.edit(field.value, field.selectionEnd),
+      );
     }
   }
   function insertRich(text: string) {
@@ -184,6 +281,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
           current.current.onChange(saved.current.source);
         }
         if (tr.selectionSet || tr.docChanged) current.current.onSelection(selected());
+        if (!current.current.source) notifyFormat(richFormatState(next));
       },
       handlePaste(view, event) {
         const files = imageFiles(event.clipboardData?.files);
@@ -224,6 +322,9 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       },
     });
     editor.current = view;
+    lastFormat.current = null;
+    pending.current = null;
+    if (!current.current.source) notifyFormat(richFormatState(view.state));
     previousSource.current = current.current.source;
     current.current.onSelection('');
     return () => {
@@ -247,7 +348,15 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         );
     }
     previousSource.current = props.source;
-    if (props.source || props.value === saved.current.source) return;
+    if (props.source) {
+      refreshSource();
+      return;
+    }
+    pending.current = null;
+    if (props.value === saved.current.source) {
+      notifyFormat(richFormatState(view.state));
+      return;
+    }
     const parsed = readMarkdown(props.value);
     saved.current = parsed;
     // A source edit, AI replacement or restore participates in the normal undo history.
@@ -257,6 +366,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       ),
     );
     saved.current = { ...parsed, doc: view.state.doc };
+    notifyFormat(richFormatState(view.state));
     current.current.onSelection('');
   }, [props.value, props.source, props.docKey]);
 
@@ -266,30 +376,39 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       return;
     }
     if (current.current.source) {
-      const text = selected();
+      if (isMarkAction(action) && textarea.current) {
+        const field = textarea.current;
+        const row = lineIndex(lines, field.selectionStart);
+        if (
+          !lines[row].protected &&
+          !lines[row].text.trim() &&
+          field.selectionStart === field.selectionEnd
+        ) {
+          const prior =
+            pending.current?.doc === current.current.docKey && pending.current.row === row
+              ? pending.current.marks
+              : new Set<MarkAction>();
+          if (prior.has(action)) prior.delete(action);
+          else prior.add(action);
+          pending.current = prior.size ? { doc: current.current.docKey, row, marks: prior } : null;
+          field.focus();
+          refreshSource();
+          return;
+        }
+        const plan = sourceMarkPlan(lines, field.selectionStart, field.selectionEnd, action);
+        if (plan) applySourcePlan(plan.raw, plan.start, plan.end);
+        field.focus();
+        return;
+      }
       if (action === 'undo' || action === 'redo') {
         textarea.current?.focus();
         document.execCommand(action);
-        return;
-      }
-      const blocked: Record<string, string> = {
-        h1: '# ',
-        h2: '## ',
-        h3: '### ',
-        bullet: '- ',
-        ordered: '1. ',
-        quote: '> ',
-      };
-      const mark: Record<string, string> = { bold: '**', italic: '*', code: '`', strike: '~~' };
-      if (mark[action]) insertSource(mark[action] + (text || '文字') + mark[action]);
-      else if (blocked[action])
-        insertSource(
-          (text || '文字')
-            .split('\n')
-            .map((s) => blocked[action] + s)
-            .join('\n'),
-        );
-      else if (action === 'table') insertSource('\n\n' + sampleTable + '\n\n');
+      } else if (isBlockAction(action) && textarea.current) {
+        const field = textarea.current;
+        const plan = sourceBlockPlan(lines, field.selectionStart, field.selectionEnd, action);
+        applySourcePlan(plan.raw, plan.start, plan.end);
+        field.focus();
+      } else if (action === 'table') insertSource('\n\n' + sampleTable + '\n\n');
       return;
     }
     const view = editor.current;
@@ -315,7 +434,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       const doc =
         snapshot?.source === current.current.value
           ? snapshot.doc
-          : parser.parse(current.current.value);
+          : readMarkdown(current.current.value).doc;
       return htmlForExport(
         doc,
         current.current.docKey,
@@ -335,11 +454,10 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
           const offset = sourceText.toDisplay(heading.start);
           field.focus();
           field.setSelectionRange(offset, offset);
-          field.scrollTop = Math.max(
-            0,
-            Number.parseFloat(getComputedStyle(field).lineHeight) *
-              (field.value.slice(0, offset).split('\n').length - 1),
-          );
+          const row = lineIndex(lines, offset);
+          field.parentElement
+            ?.querySelectorAll('.md-source-line')
+            [row]?.scrollIntoView({ block: 'start', behavior: 'instant' });
         }
       }
     },
@@ -348,32 +466,72 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     <>
       <div className="moye-rich-host" ref={host} hidden={props.source} />
       {props.source && (
-        <textarea
-          ref={textarea}
-          className="moye-source"
-          aria-label="Markdown 源码"
-          value={sourceText?.display ?? ''}
-          spellCheck={false}
-          onChange={(e) => props.onChange(sourceText!.edit(e.target.value, e.target.selectionEnd))}
-          onSelect={() => props.onSelection(selected())}
-          onPaste={(e) => {
-            const files = imageFiles(e.clipboardData.files);
-            if (files.length) {
-              e.preventDefault();
-              void uploadSource(files);
-            }
-          }}
-          onDragOver={(e) => {
-            if (e.dataTransfer.types.includes('Files')) e.preventDefault();
-          }}
-          onDrop={(e) => {
-            const files = imageFiles(e.dataTransfer.files);
-            if (files.length) {
-              e.preventDefault();
-              void uploadSource(files);
-            }
-          }}
-        />
+        <div className="moye-source-frame">
+          <div className="md-source-lines" aria-hidden="true">
+            {lines.map((line, index) => (
+              <div
+                key={index}
+                className={
+                  'md-source-line' + (index === sourceVisual.row ? ' md-source-active' : '')
+                }
+                data-bold={index === sourceVisual.row && sourceVisual.bold}
+                data-italic={index === sourceVisual.row && sourceVisual.italic}
+              >
+                {line.text || '\u200b'}
+              </div>
+            ))}
+          </div>
+          <textarea
+            ref={textarea}
+            className="moye-source"
+            aria-label="Markdown 源码"
+            value={sourceText?.display ?? ''}
+            spellCheck={false}
+            onChange={(e) => {
+              props.onChange(
+                sourceOverride.current ?? sourceText!.edit(e.target.value, e.target.selectionEnd),
+              );
+              if (!(e.nativeEvent as InputEvent).isComposing && pending.current)
+                requestAnimationFrame(applyPending);
+            }}
+            onSelect={() => {
+              props.onSelection(selected());
+              refreshSource();
+            }}
+            onCompositionEnd={() => {
+              if (pending.current) requestAnimationFrame(applyPending);
+            }}
+            onKeyDown={(e) => {
+              if (
+                (e.ctrlKey || e.metaKey) &&
+                !e.altKey &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                ['b', 'i'].includes(e.key.toLowerCase())
+              ) {
+                e.preventDefault();
+                format(e.key.toLowerCase() === 'b' ? 'bold' : 'italic');
+              }
+            }}
+            onPaste={(e) => {
+              const files = imageFiles(e.clipboardData.files);
+              if (files.length) {
+                e.preventDefault();
+                void uploadSource(files);
+              }
+            }}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              const files = imageFiles(e.dataTransfer.files);
+              if (files.length) {
+                e.preventDefault();
+                void uploadSource(files);
+              }
+            }}
+          />
+        </div>
       )}
       {link?.doc === props.docKey && (
         <dialog

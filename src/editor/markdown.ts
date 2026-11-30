@@ -90,6 +90,12 @@ export const schema = new Schema({
       ],
     })
     .append({
+      soft_break: {
+        inline: true,
+        group: 'inline',
+        selectable: false,
+        toDOM: () => ['br', { 'data-soft-break': '' }],
+      },
       table: {
         group: 'block',
         content: 'table_row+',
@@ -134,6 +140,7 @@ const cellAttrs = (token: ReturnType<typeof md.parse>[number]) => ({
 });
 export const parser = new MarkdownParser(schema, md, {
   ...defaultMarkdownParser.tokens,
+  softbreak: { node: 'soft_break' },
   table: { block: 'table' },
   tr: { block: 'table_row' },
   th: { block: 'table_header', getAttrs: cellAttrs },
@@ -151,6 +158,9 @@ export const parser = new MarkdownParser(schema, md, {
 export const serializer: MarkdownSerializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
+    soft_break(state) {
+      state.write('\n');
+    },
     list_item(state, node) {
       if (node.attrs.checked !== null) state.write(node.attrs.checked ? '[x] ' : '[ ] ');
       state.renderContent(node);
@@ -231,7 +241,51 @@ export function readMarkdown(source: string): Snapshot {
     while (end > start && /[\r\n]/.test(source[end - 1])) end--;
     blocks.push({ node, start, end });
   });
-  return (lastRead = { source, doc, blocks });
+  // One blank line separates ordinary Markdown blocks. Each additional blank
+  // paragraph and each blank line at the beginning stays directly editable.
+  const expanded: Block[] = [];
+  const empty = (offset: number) =>
+    expanded.push({ node: schema.nodes.paragraph.create(), start: offset, end: offset });
+  const blankGap = (start: number, end: number, skip: number) => {
+    const gap = source.slice(start, end);
+    if (!/^[\t \r\n]*$/.test(gap)) return;
+    const breaks = [...gap.matchAll(/\r\n|\r|\n/g)];
+    for (const match of breaks.slice(skip)) empty(start + match.index + match[0].length);
+  };
+  if (!ranges.length && !source.trim()) {
+    empty(0);
+    blankGap(0, source.length, 0);
+  } else {
+    blocks.forEach((block, i) => {
+      if (!i) {
+        const prefix = source.slice(0, block.start);
+        if (!prefix.trim()) {
+          let at = 0;
+          for (const m of prefix.matchAll(/\r\n|\r|\n/g)) {
+            empty(at);
+            at = m.index + m[0].length;
+          }
+        }
+      } else {
+        const gap = source.slice(blocks[i - 1].end, block.start);
+        if (/^[\t \r\n]*$/.test(gap)) {
+          const breaks = [...gap.matchAll(/\r\n|\r|\n/g)];
+          for (const match of breaks.slice(1, -1))
+            empty(blocks[i - 1].end + match.index + match[0].length);
+        }
+      }
+      expanded.push(block);
+    });
+    blankGap(blocks.at(-1)?.end ?? 0, source.length, 1);
+  }
+  const next =
+    expanded.length === blocks.length && expanded.every((b, i) => b.node === blocks[i].node)
+      ? doc
+      : schema.nodes.doc.create(
+          null,
+          expanded.map((b) => b.node),
+        );
+  return (lastRead = { source, doc: next, blocks: expanded });
 }
 
 // Keep original bytes for unmodified blocks, including reference definitions, blank lines
@@ -250,25 +304,44 @@ export function writeMarkdown(prev: Snapshot, doc: PMNode): Snapshot {
     right++;
   if (left === old.length && left === nodes.length) return prev;
   const eol = prev.source.includes('\r\n') ? '\r\n' : '\n';
-  const gap = eol + eol;
-  const blocks = old.slice(0, left);
-  const oldStart = old[left]?.start ?? old.at(-1)?.end ?? 0;
-  const replaced = old.length - left - right;
-  const newMiddle = nodes.slice(left, nodes.length - right);
-  const oldEnd = replaced ? old[left + replaced - 1].end : oldStart;
-  let source = prev.source.slice(0, oldStart);
-  if (!replaced && left === old.length && newMiddle.length && left) source += gap;
-  newMiddle.forEach((node, i) => {
-    if (i) source += gap;
+  const blank = (node: PMNode) => node.type === schema.nodes.paragraph && !node.content.size;
+  const oldAt = (i: number) => {
+    if (i < left) return i;
+    if (i >= nodes.length - right) return i - nodes.length + old.length;
+    if (old.length - left - right === nodes.length - left - right) return i;
+    if (i === left && old.length > left + right) return left;
+    if (i === nodes.length - right - 1 && old.length > left + right) return old.length - right - 1;
+    return -1;
+  };
+  const blocks: Block[] = [];
+  let source = prev.source.slice(0, old[0]?.start ?? 0);
+  // When splitting a block, retain original gaps on its outside edges (e.g.
+  // hidden link definitions). Adjacent empty paragraphs require just one LF.
+  nodes.forEach((node, i) => {
+    const oldIndex = oldAt(i);
+    if (i) {
+      const before = nodes[i - 1];
+      const oldBefore =
+        i === nodes.length - right && old.length > left + right
+          ? old.length - right - 1
+          : oldAt(i - 1);
+      const neighboring = oldBefore >= 0 && oldIndex === oldBefore + 1;
+      const oldGap = neighboring ? prev.source.slice(old[oldBefore].end, old[oldIndex].start) : '';
+      const reusable =
+        neighboring &&
+        blank(old[oldBefore].node) === blank(before) &&
+        blank(old[oldIndex].node) === blank(node);
+      source += reusable || /\S/.test(oldGap) ? oldGap : blank(before) ? eol : eol + eol;
+    }
     const start = source.length;
-    source += canonical(node).replace(/\n/g, eol);
+    source +=
+      oldIndex >= 0 && old[oldIndex].node === node
+        ? prev.source.slice(old[oldIndex].start, old[oldIndex].end)
+        : canonical(node).replace(/\n/g, eol);
     blocks.push({ node, start, end: source.length });
   });
-  if (!replaced && right && newMiddle.length) source += gap;
-  const delta = source.length - oldEnd;
-  source += prev.source.slice(oldEnd);
-  for (const b of old.slice(old.length - right))
-    blocks.push({ node: b.node, start: b.start + delta, end: b.end + delta });
+  const tail = prev.source.slice(old.at(-1)?.end ?? 0);
+  if (!blank(nodes[nodes.length - 1]) || /\S/.test(tail)) source += tail;
   return (lastEdit = { doc, source, blocks });
 }
 

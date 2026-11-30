@@ -124,3 +124,24 @@ test('BASIC textarea offsets and edits preserve CRLF, LF, legacy CR and repeated
   assert.equal(duplicate.edit('一\n二', 1), '一\n二');
   assert.equal(duplicate.edit('一\n二', 2), '一\r\n二');
 });
+
+test('Blank editing paragraphs, soft line breaks and file endings survive a fresh parse', async () => {
+  const fresh = await import('../src/editor/markdown.ts?independent-parser');
+  const s = readMarkdown('\r\n甲\r\n乙\r\n\r\n\r\n丙\r\n\r\n');
+  assert.deepEqual(
+    s.blocks.map((b) => b.node.textContent),
+    ['', '甲乙', '', '丙', ''],
+  );
+  assert.equal(s.doc.child(1).child(1).type.name, 'soft_break');
+  const changed = EditorState.create({ doc: s.doc }).tr.insertText('起', 1);
+  const next = writeMarkdown(s, changed.doc);
+  assert.equal(next.source, '起\r\n\r\n甲\r\n乙\r\n\r\n\r\n丙\r\n\r\n');
+  assert.deepEqual(fresh.readMarkdown(next.source).doc.toJSON(), next.doc.toJSON());
+  let blank = readMarkdown('');
+  for (let i = 0; i < 3; i++) {
+    const tr = EditorState.create({ doc: blank.doc }).tr.split(blank.doc.content.size - 1);
+    blank = writeMarkdown(blank, tr.doc);
+    assert.deepEqual(fresh.readMarkdown(blank.source).doc.toJSON(), tr.doc.toJSON());
+  }
+  assert.equal(blank.source, '\n\n\n');
+});

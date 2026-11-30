@@ -1,11 +1,4 @@
-import {
-  baseKeymap,
-  chainCommands,
-  exitCode,
-  setBlockType,
-  toggleMark,
-  wrapIn,
-} from 'prosemirror-commands';
+import { baseKeymap, chainCommands, exitCode, setBlockType, wrapIn } from 'prosemirror-commands';
 import { history, undo, redo } from 'prosemirror-history';
 import {
   InputRule,
@@ -18,6 +11,7 @@ import { keymap } from 'prosemirror-keymap';
 import { wrapInList, sinkListItem, liftListItem, splitListItem } from 'prosemirror-schema-list';
 import { Plugin, PluginKey, type Command } from 'prosemirror-state';
 import { schema } from './markdown';
+import { activeLine, toggleLineMark } from './line-format';
 
 const { nodes, marks } = schema;
 const inlineMark = (pattern: RegExp, name: string) =>
@@ -27,10 +21,10 @@ const inlineMark = (pattern: RegExp, name: string) =>
     return tr.removeStoredMark(marks[name]);
   });
 export const commands: Record<string, Command> = {
-  bold: toggleMark(marks.strong),
-  italic: toggleMark(marks.em),
-  strike: toggleMark(marks.strike),
-  code: toggleMark(marks.code),
+  bold: toggleLineMark('bold'),
+  italic: toggleLineMark('italic'),
+  strike: toggleLineMark('strike'),
+  code: toggleLineMark('code'),
   h1: setBlockType(nodes.heading, { level: 1 }),
   h2: setBlockType(nodes.heading, { level: 2 }),
   h3: setBlockType(nodes.heading, { level: 3 }),
@@ -69,6 +63,7 @@ export function plugins() {
   ];
   return [
     history(),
+    new Plugin({ props: { decorations: activeLine } }),
     inputRules({ rules }),
     keymap({
       'Mod-z': undo,
