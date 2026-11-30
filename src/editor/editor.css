@@ -1,0 +1,26 @@
+.moye-rich-host[hidden], .md-code-frame [hidden] { display:none }
+.moye-editor:focus, .moye-source:focus { outline:none }
+.moye-editor { min-height:45vh; overflow-wrap:anywhere; white-space:pre-wrap }
+.moye-editor p:first-child:last-child:empty:before { content:'开始写作…'; color:var(--muted, #87918b); pointer-events:none }
+.moye-editor h1, .moye-editor h2, .moye-editor h3, .moye-editor h4, .moye-editor h5, .moye-editor h6 { scroll-margin-top:2rem }
+.moye-source { display:block; width:100%; min-height:60vh; resize:vertical; color:inherit; background:transparent; border:0; font:15px/1.85 'Cascadia Code',Consolas,monospace; tab-size:4; padding:0 }
+.md-code-frame { margin:1.1em 0; border:1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius:7px; overflow:hidden }
+.md-code-tools { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:5px 12px; font:11px/1.5 system-ui; color:var(--muted, #67756d); background:color-mix(in srgb,currentColor 4%,transparent); user-select:none }
+.md-block-toggle { font:inherit; cursor:pointer; padding:2px 7px; border:0; border-radius:4px; background:transparent; color:inherit }
+.md-block-toggle:hover, .md-block-toggle:focus-visible { background:color-mix(in srgb,currentColor 12%,transparent) }
+.md-block-preview { text-align:center; padding:1rem; overflow:auto }
+.md-block-preview svg { display:block; margin:auto; max-width:100% }
+.md-code-frame pre { margin:0!important; border:none!important; border-radius:0!important; padding:12px 16px; overflow:auto }
+.md-inline-math { cursor:text }
+.moye-editor li[data-checked] { list-style:none; position:relative }
+.moye-editor li[data-checked] > input { position:absolute; left:-1.6em; top:.5em; cursor:pointer; margin:0; width:1em; height:1em; accent-color:var(--accent, #35684f) }
+.moye-editor li[data-checked="true"] > .md-item-body > p:first-child { opacity:.63; text-decoration:line-through }
+.md-item-body > p { margin-block:.2em }
+.md-image-placeholder { font:inherit; color:var(--muted, #69756d); background:color-mix(in srgb,currentColor 6%,transparent); border-radius:4px; padding:1px 5px }
+.md-link-dialog { color:inherit; background:var(--panel, Canvas); border:1px solid color-mix(in srgb,currentColor 20%,transparent); border-radius:10px; padding:22px; width:min(360px,90vw); box-shadow:0 16px 60px #0002 }
+.md-link-dialog::backdrop { background:#10191055 }
+.md-link-dialog form, .md-link-dialog label { display:grid; gap:8px }
+.md-link-dialog form { gap:16px }
+.md-link-dialog h3 { margin:0 }
+.md-link-dialog input { width:100%; color:inherit; background:transparent; border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:4px; padding:8px }
+.md-link-dialog footer { display:flex; justify-content:flex-end; gap:10px }
