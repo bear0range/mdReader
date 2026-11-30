@@ -50,6 +50,7 @@ node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe htt
 node --test tests/updates.test.mjs
 node tests/updates-desktop.mjs release/Moye-1.0.1-win-x64-Setup.exe
 node tests/updates-desktop.mjs release/Moye-1.0.1-win-x64-Setup.exe --window
+node tests/desktop-reopen-upgrade.mjs release/Moye-1.0.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
