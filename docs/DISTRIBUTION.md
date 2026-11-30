@@ -40,6 +40,8 @@ node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe htt
 
 启动器设置 `MOYE_RELEASE_FILE`、`MOYE_INSTALL_ROOT`、`MOYE_DIST`、`MOYE_PANDOC`、`MOYE_DATA_DIR`、`MOYE_PORT`。发布公钥和清单地址只能通过受信任的本机发行配置提供。当前用户可以通过 `MOYE_DATA_DIR` 覆盖数据的位置。
 
+若一次启动回退，后台检查会跳过导致失败的版本，直至出现更新版本或用户在设置中手动重试。自动安装也会在切换版本前再次核对清单版本号，避免在旧进程内覆盖用户已经安装的较新版本。
+
 ## 验证
 
 ```powershell
@@ -49,3 +51,5 @@ node tests/updates-desktop.mjs release/Moye-1.0.0-win-x64-Setup.exe --window
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
+
+安装验收同时检查本机发行清单对实际安装包的签名和摘要，并直接从已安装的服务导出含中文的 PDF 与 DOCX。PDF 检查页对象和结束标记，DOCX 检查 ZIP 文件头。

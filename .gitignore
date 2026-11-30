@@ -5,5 +5,8 @@ release/
 test-results/
 *.log
 .env
+.env.local
+*.pem
+*.pfx
 .tmp/
 

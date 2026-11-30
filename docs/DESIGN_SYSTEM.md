@@ -30,3 +30,6 @@
 | 辅助面板 | 浏览器打开并关闭写作助手，操作过程中没有页面运行时异常。 |
 
 这些检查覆盖桌面 Chrome 的窄视口适配。物理手机软键盘、触屏输入法和不同显示缩放比例仍需在相应设备上验证。
+# 截图证据
+
+[桌面工作台](screenshots/workspace.png) · [AI 修改预览](screenshots/proposal.png) · [窄屏编辑](screenshots/mobile.png)。截图文稿来自隔离验收工作区。

@@ -1,0 +1,69 @@
+# 墨页 Windows 1.0.0 验收
+
+验收日期为 2026-11-30，针对本仓库 Windows x64 构建。基线共 25 项，含 15 项基本功能、8 项第四节需求及 2 项基础设施。来源、负责角色、用户旅程和可测试条件见 [产品基线](PRODUCT_REQUIREMENTS.md)。任务依赖及角色所有权见 [开发计划](DEVELOPMENT_PLAN.md)。
+
+## 基本功能
+
+|需求|来源|功能|任务|实现位置|实测证据|实现与验收|
+|---|---|---|---|---|---|---|
+|B01|BASIC|即时渲染、所见即所得|T02|src/editor/Editor.tsx、markdown.ts|编辑器模型与浏览器回归，表格/任务、连续输入、落盘|DONE · 通过|
+|B02|BASIC|文件树和文件管理|T01/T03|server/workspace.mjs、src/app/Sidebar.tsx|真实目录 CRUD、重命名、回收目录、路径边界|DONE · 通过|
+|B03|BASIC|多标签|T03|src/app/useWorkspace.ts、App.tsx|新建第二个文档，刷新保持两个标签和当前文档；窄屏滚动可见|DONE · 通过|
+|B04|BASIC|保存与自动保存|T01/T03|server/workspace.mjs、useWorkspace.ts|显式保存、750 ms 空闲自动保存、外部改写返回 409|DONE · 通过|
+|B05|BASIC|文档大纲|T02/T03|src/editor/markdown.ts、Editor.tsx、app/Inspector.tsx|引用夹杂的长文大纲回归，所点顶层标题落在屏幕 y=168|DONE · 通过|
+|B06|BASIC|KaTeX 数学|T02|src/editor/views.ts|真实浏览器 KaTeX DOM；Word XML 存在可编辑 m:oMath|DONE · 通过|
+|B07|BASIC|Mermaid|T02|src/editor/views.ts|真实浏览器渲染 Mermaid，源码模式按需导出 PNG|DONE · 通过|
+|B08|BASIC|源码切换|T02|src/editor/Editor.tsx、source.ts|源码/富文本切换、CRLF 与混合行尾未编辑字节回归|DONE · 通过|
+|B09|BASIC|粘贴、拖入图片|T01/T02|src/editor/Editor.tsx、server/workspace.mjs|真实剪贴及拖入、磁盘去重、刷新及跨目录移动后成功解码|DONE · 通过|
+|B10|BASIC|PDF 与 Word 导出|T05|server/export.mjs、src/editor/views.ts|浏览器实际下载，Pandoc 回读 DOCX；Poppler 与目视检查 A4 PDF|DONE · 通过|
+|B11|BASIC|主题与交互反馈|T03|src/app/workspace.css、App.tsx、server/main.mjs|暗色与三个屏宽视觉复验，偏好持久化和状态反馈|DONE · 通过|
+|B12|BASIC|中文输入与撤销重做|T02|src/editor/commands.ts、Editor.tsx|浏览器中文组合输入一次提交、撤销重做回归|DONE · 通过|
+|B13|BASIC|长文编辑|T02/T06|src/editor/markdown.ts、src/app/useWorkspace.ts|真实浏览器 139,890 字节、1,000 标题，打开到可用 107 ms，输入 70 ms，落盘 885 ms|DONE · 通过|
+|B14|BASIC|历史备份与异常恢复|T01/T03|server/workspace.mjs、src/app/Inspector.tsx|真实服务草稿重启恢复、历史还原；冲突时保留草稿副本与磁盘原文|DONE · 通过|
+|B15|BASIC|安装及自动更新|T05/T06|desktop/、server/updates.mjs、scripts/release-local.ps1|真实安装与签名升级、坏版本回退、关闭回收；详见发行验收|DONE · 通过|
+
+## 第四节产品规划
+
+|需求|来源|功能|任务|实现位置|实测证据|实现与验收|
+|---|---|---|---|---|---|---|
+|S01|SECTION-4|沉浸编辑、精细排版|T03|src/App.tsx、src/app/workspace.css|真实浏览器专注模式、Esc 返回及移动布局验证|DONE · 通过|
+|S02|SECTION-4|本地工作空间|T01/T03|server/workspace.mjs、src/app/useWorkspace.ts|不同真实目录独立草稿和最近工作区；原生文件持久化|DONE · 通过|
+|S03|SECTION-4|理解上下文与选区改写|T02/T04|src/editor/source.ts、src/assistant/Assistant.tsx、server/ai.mjs|重复文字命中第二处、CRLF 精确替换、相邻上下文入模，陈旧提案禁用|DONE · 通过|
+|S04|SECTION-4|多模型切换|T04|src/assistant/Assistant.tsx、server/ai.mjs|模型列表读取/手填、设置回读；请求核对所选模型|DONE · 通过|
+|S05|SECTION-4|自定义 Skill|T04|src/assistant/Assistant.tsx、server/ai.mjs|新增、更新、删除、重载；真实 UI 创建校对 Skill 并生成方案|DONE · 通过|
+|S06|SECTION-4|全文排版|T04|src/assistant/Assistant.tsx、server/ai.mjs|E2E 比对全文请求与当前原文一致，生成后放弃，磁盘保留原文|DONE · 通过|
+|S07|SECTION-4|AI 修改差异预览|T03/T04|src/assistant/Assistant.tsx|增删视图、采纳、放弃、输入变更后旧提案失效|DONE · 通过|
+|S08|SECTION-4|Ollama 与自定义 API|T04|server/ai.mjs、tests/model-live.mjs|官方 Ollama CPU、本地兼容端点分别真实生成，失败/截断单独契约测试|DONE · 通过|
+
+## 基础设施
+
+|需求|来源|功能|任务|实现位置|实测证据|实现与验收|
+|---|---|---|---|---|---|---|
+|I01|INFRA|本机权限、数据与运行|T01/T05|server/main.mjs、workspace.mjs、ai.mjs|Host/来源约束、跨站拒绝、凭据不落盘、拒绝链接越界、并发写保护|DONE · 通过|
+|I02|INFRA|测试与交付|T00/T06|scripts/、desktop/、tests/|类型检查、构建、19 个测试、两组浏览器回归；安装与更新实测|DONE · 通过|
+
+## 运行结果
+
+- `pnpm run check` 在本机退出码为 0。生产构建完成。Node test 共 19 项通过、0 失败、0 跳过，覆盖 4 项存储、8 项编辑、3 项模型适配器、4 项发行更新。
+- 完整流程在真实 Chromium 与本机磁盘上经过新建 → 源码写作 → 保存及刷新 → 新建 Skill → 指定第二处同名选区 → 生成、审阅并采纳 → 全文排版并放弃 → PDF/Word/HTML 导出 → 专注模式 → 草稿恢复 → 外部冲突。此确定性流程的模型端点是协议 fixture。独立的真实推理使用本机 Ollama 和 qwen2.5:0.5b，分别验证了原生与兼容两种接口。见 [AI 验证记录](AI_VERIFICATION.md)。
+- 独立浏览器编辑器回归覆盖排版 DOM、任务切换、公式与 Mermaid、中文组合输入、粘贴、撤销重做、源码与富文本选择及图表导出。视觉复核在 1440×900、780×900、390×844 三种尺寸进行。见 [设计验收](DESIGN_SYSTEM.md) 与 [产品独立复核](PRODUCT_REVIEW.md)。
+- 导出测试验证 DOCX 中的标题、图片资源及 Office Math 数学节点，检查一页 A4 PDF 的文字、公式、图像和页尾。安装与本机签名渠道验收见 [发行交接](DISTRIBUTION.md)。
+
+## 缺陷与回归
+
+|级别|发现的问题|修复及验证|
+|---|---|---|
+|P1|Edge 命令行有时退出码为 0，却没有写出 PDF|改由浏览器打印接口生成文件；端到端实际下载、独立 PDF 视觉确认和安装态导出通过|
+|P1|源码 textarea 规范化 Windows 换行，AI 可能改到相邻文字|双向映射源码偏移与控件偏移；纯 CRLF 和混合换行、中文选区、按字节比较全部复验|
+|P1|Windows 安装解压的个别依赖许可文件名过长|缩短打包路径后实际安装、启动、更新与回退验证通过|
+|P2|引用块中的标题使后续大纲跳转错位|大纲与编辑器共享顶层标题定义；真实滚动坐标复核通过|
+|P2|移动单篇文稿后导入图片相对路径失效|复制导入图片，保留共享原件，真实浏览器在新目录重新解码两张图片|
+|P2|窄屏恢复会话时当前标签可能位于可视区外|恢复后将当前标签滚入可见范围；移动尺寸回归通过|
+
+## 适用范围与限制
+
+最终 Windows x64 安装包为 `Moye-1.0.0-win-x64-Setup.exe`，大小 80,178,921 字节，SHA-256 为 `50125708CCEDF006D7AD7D42372696B50AAC0E1BCCE5179C9E096EBCC606BD11`。实际安装后的服务成功导出 19,471 字节中文 PDF 和 10,605 字节 DOCX。包内公钥验证本机更新清单的 Ed25519 签名通过；升级后启动、损坏回退、草稿保留、窗口关闭与服务退出均已验证。
+
+Windows 桌面首发。本机已验证 Edge 和 Chrome 所使用的 Chromium 渲染路径。中文输入检验包括浏览器真实组合事件与提交，未遍历所有物理输入法、候选窗、系统版本或移动真机。性能耗时是本机单次测量。Word 与 PDF 格式的分页可能受系统字体影响。移动单文稿后，用户手写的跨目录相对链接需自行核对。
+
+正式安装包采用本机签名更新源，生产 HTTPS 发布服务需要发行者配置。初次安装文件没有商业代码签名证书。本地模型测试使用合成文本，未调用商业云模型，未发生 API 费用。未执行公网部署。需求矩阵中的验收结论基于上述范围，未发现仍开放的 P0 或 P1。

@@ -126,6 +126,13 @@ internal static class Launcher {
                                     string next = pointer + "." + Guid.NewGuid().ToString("N");
                                     File.WriteAllLines(next, new string[]{versions[1], ""});
                                     File.Replace(next, pointer, null);
+                                    string metadata = Path.Combine(root, "versions", versions[0], "version.json");
+                                    try {
+                                        var release = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(metadata));
+                                        File.WriteAllText(Path.Combine(root, "rejected-version.txt"), (string)release["version"]);
+                                    } catch (Exception e) {
+                                        Console.Error.WriteLine("Could not record rollback version: " + e.Message);
+                                    }
                                 }
                             } finally { setup.ReleaseMutex(); }
                         }

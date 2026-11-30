@@ -1,0 +1,21 @@
+name: Verify Windows desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || vars.MOYE_SELF_HOSTED_CI == 'true'
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Prepare Pandoc
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/get-pandoc.ps1
+      - name: Build and test
+        run: pnpm run check
+      - name: Build desktop installer
+        run: node scripts/bundle.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1
+        shell: cmd

@@ -1,0 +1,29 @@
+# 本机接口
+
+生产页面和 API 同源。无公共账户或租户模型，服务以启动它的操作系统用户身份工作。写请求发送 JSON 对象。成功返回下表的结构；错误为 {error: string}，400 表示格式错误，403 表示权限边界，404 表示不存在，409 表示版本或工作区冲突，413/415 表示超限或类型不支持，429 表示生成任务占用，502 表示模型服务失败。无分页；文件树按目录在前、中文自然顺序显示，历史最多 50 条。文件操作可带 root 查询参数，校验当前工作区。
+
+|方法与路径（前缀 /api）|输入|响应|
+|---|---|---|
+|GET /workspace|无|root、name、递归 tree、recentRoots|
+|POST /workspace/choose|空对象，用户主动选择|root 为绝对路径，取消为 null|
+|POST /workspace|root 为已存在目录绝对路径|新工作区|
+|POST /entry|path、type=file/folder、可选 content|path|
+|PATCH /entry|path、newPath|新 path|
+|DELETE /entry|path|ok，移入回收目录|
+|GET /file|path 查询参数|path、content、revision、可选 draft|
+|PUT /file|path、content、revision|新 revision|
+|PUT /draft、DELETE /draft|path，写时附 content、baseRevision|ok|
+|GET /history|path 查询参数|versions，每项为 id、createdAt|
+|POST /history/restore|path、id、revision|恢复后的文件和版本|
+|POST /asset|path 为文稿路径、name、data 为 Base64|相对当前文稿的 url|
+|GET /asset|path 为工作区相对图片路径|图像二进制|
+|GET /preferences、PUT /preferences|写时为 key、value|键值映射或 ok|
+|POST /export|format = docx/pdf/html、name、html；可附 path、markdown|附件字节及 MIME|
+|GET /ai/settings|无|provider、endpoints、models、skills、hasKey|
+|PUT /ai/settings|provider=ollama/custom、endpoint、model、可选 key|配置摘要|
+|GET /ai/models|无|当前服务模型名列表|
+|POST /ai/skills、DELETE /ai/skills|新增 name、prompt；编辑附 id；删除用 id|配置摘要|
+|POST /ai/generate|target、context、instruction|replacement、model、provider；取消通过终止请求|
+|GET /updates、POST /updates/check|读取或检查已配置发行源|version、state、message 等发行状态|
+
+前端在发起 AI 请求时记录原文、选区源码起止偏移，用户采纳前再次对比原文。服务端不通过模型直接修改文件。用户采纳后走与普通编辑相同的保存和历史链路。

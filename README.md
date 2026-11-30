@@ -1,0 +1,52 @@
+# 墨页 · Mòyè
+
+Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文件直接保存在选定的文件夹。写作助手按需调用本机 Ollama 或 OpenAI 兼容服务，先显示修改差异，采纳后才进入文稿。
+
+## 安装使用
+
+![墨页桌面工作台](docs/screenshots/workspace.png)
+
+在交付机器双击 **release/Moye-1.0.0-win-x64-Setup.exe**，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+
+1. 点击左上工作区选择器，浏览或输入本地文件夹。左栏可创建文件和目录，文件右侧菜单可移动、改名和移入回收目录。
+2. 点击文档开始输入。顶部工具栏可设置标题、列表、表格与强调，右侧大纲可跳转。源码视图支持直接输入 Markdown、LaTeX 和 Mermaid 围栏。停止输入后自动保存，Ctrl+S 可立即保存。Ctrl+E 切换源码，Ctrl+K 搜索文件，Ctrl+N 新建。
+3. 将图片粘贴或拖到文稿，图片存入文稿旁的 assets 文件夹。文件异常中断后可恢复草稿；点击“历史版本”还原快照。遇到外部修改，先另存草稿副本，可保留双方的工作。
+4. 在“AI 助手 → 模型设置”选择服务，读取模型列表或输入实际模型名。Ollama 通常使用 http://127.0.0.1:11434。兼容接口地址填至服务的 API 基址（例如以 /v1 结尾）。远程密钥仅在本次运行有效。
+5. 选中文字，运行“润色选区”或自定义 Skill；全文任务使用“全文排版”。生成前可核对服务地址和发送范围，生成后可查看增删、采纳或放弃。更改后的原文会使旧提案失效。
+6. 右上“导出”可下载 Word、PDF 或 HTML。设置中可更改主题或检查更新。专注模式保留编辑区，按 Esc 可退出。
+
+## 源码构建
+
+已实测 Node.js 24.22.3、pnpm 11.25.0 与 Windows x64。在仓库根目录执行：
+
+```powershell
+pnpm install --frozen-lockfile
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/get-pandoc.ps1
+pnpm run build
+pnpm start
+```
+
+打开 http://127.0.0.1:4174。开发模式使用 `pnpm dev`，访问 http://127.0.0.1:5173。两种模式的后端默认占用同一端口，切换前关闭已有进程。可选环境变量列在 .env.example，使用 PowerShell 的 $env: 语法在进程启动前设置。
+
+```powershell
+pnpm run check
+node scripts/bundle.mjs
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
+node tests/updates-desktop.mjs release/Moye-1.0.0-win-x64-Setup.exe --window
+```
+
+check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。
+
+## 项目目录
+
+|位置|用途|
+|---|---|
+|src/app、src/App.tsx|写作工作台、文件树、标签、自动保存与恢复|
+|src/editor|ProseMirror 文档模式、源码位置映射、数学和图表|
+|src/assistant、src/updates|AI 设置、技能、差异审阅与更新设置|
+|server|本机文件、导出、模型、更新及 HTTP 接口|
+|desktop、scripts|Windows 窗口、安装器、构建与私有 GitHub 同步|
+|tests|存储、编辑、适配器、浏览器、实际安装与升级回归|
+|docs|产品基线、契约、设计、架构、验收与交接|
+
+参见[项目验收报告](docs/TEST_REPORT.md)、[架构和数据](docs/ARCHITECTURE.md)、[接口](docs/API_CONTRACT.md)及[维护交接](docs/HANDOVER.md)。
