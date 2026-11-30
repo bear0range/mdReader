@@ -4,11 +4,13 @@
 
 1.0.1 修复了 Edge 把窗口请求交给已有进程时，启动器提前关闭本地服务的问题。安装器会同时更新已有安装的启动器，并为当前用户注册 `moye-mdreader://open`。在仓库根目录直接打开 `index.html` 后，可通过“打开墨页”进入桌面编辑器。
 
-Windows 10/11 x64 用户运行 `release/Moye-1.0.1-win-x64-Setup.exe`，完成后选择立即打开，或从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
+Windows 10/11 x64 用户运行 `release/Moye-1.1.0-win-x64-Setup.exe`，在安装窗口中输入或浏览选择安装目录，并选择是否创建桌面快捷方式。完成后从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
 
-程序安装在 `%LOCALAPPDATA%\Programs\Moye`，数据默认位于 `%LOCALAPPDATA%\MoyeEditor`。工作区可以是用户选择的其他目录。开始菜单快捷方式指向安装目录内的 `Moye.exe`。启动器选择空闲的本机端口，在浏览器应用窗口内显示编辑器。关闭窗口会停止本机服务。
+程序默认安装在 `%LOCALAPPDATA%\Programs\Moye`，数据默认位于 `%LOCALAPPDATA%\MoyeEditor`。工作区可以是用户选择的其他目录。开始菜单快捷方式指向所选安装目录内的 `Moye.exe`。启动器选择空闲的本机端口，在浏览器应用窗口内显示编辑器。关闭窗口会停止本机服务。
 
-卸载时先关闭墨页，删除安装目录和开始菜单中的「墨页」快捷方式。保留数据目录可以在下次安装后继续使用。诊断日志保存在数据目录内的 `desktop.log`。
+如需重装，可直接运行安装目录内的 `Reinstall.exe`，无需重新下载安装包。卸载前请保存文稿并关闭墨页，然后在「控制面板 → 程序和功能」中选择「墨页」并点击「卸载」，或运行安装目录内的 `Uninstall.exe`。文稿、草稿和设置保留，重新安装后可继续使用。诊断日志位于数据目录内的 `desktop.log`。
+
+若从 1.0.1 升级并改选新目录，开始菜单、已选择的桌面快捷方式和控制面板条目会指向新位置。旧目录会保留，关闭旧版后可通过其中的 `Uninstall.exe` 清理旧程序。
 
 ## 生成安装包
 
@@ -22,7 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
 
 ## 发行渠道
 
-本机发行命令 `scripts/release-local.ps1` 首次执行时在被 Git 忽略的 `.tools/release-signing/` 创建 Ed25519 密钥，限制目录访问权为当前 Windows 账户，将公钥与本机 `release/channel/release.json` 的绝对文件 URI 编入安装包，并生成对应签名清单。再次执行时复用同一密钥。使用 `-Version 1.0.1` 发行下一版后，已安装的本机应用可以自动获取它。保留发布目录路径并单独备份私钥。把这个安装包复制到其他机器运行时，该本机路径仅在目标机器有相同文件时可用。
+本机发行命令 `scripts/release-local.ps1` 首次执行时在被 Git 忽略的 `.tools/release-signing/` 创建 Ed25519 密钥，限制目录访问权为当前 Windows 账户，将公钥与本机 `release/channel/release.json` 的绝对文件 URI 编入安装包，并生成对应签名清单。再次执行时复用同一密钥。递增 `package.json` 的版本后运行发行命令，已安装的本机应用即可检查新版。保留发布目录路径并单独备份私钥。把这个安装包复制到其他机器运行时，该本机路径仅在目标机器有相同文件时可用。
 
 跨机器发行可以向 `release-local.ps1` 传入 `-Feed` 与 `-PublicKeyFile`，然后在受控环境签名并上传至自己的发布服务。项目未配置公开发布服务器。若独立生成发布密钥，在安全目录执行以下命令。每次发布均需递增三段式版本号，并为下一版本继续配置渠道。
 
@@ -48,11 +50,14 @@ node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe htt
 
 ```powershell
 node --test tests/updates.test.mjs
-node tests/updates-desktop.mjs release/Moye-1.0.1-win-x64-Setup.exe
-node tests/updates-desktop.mjs release/Moye-1.0.1-win-x64-Setup.exe --window
-node tests/desktop-reopen-upgrade.mjs release/Moye-1.0.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.1.0-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.1.0-win-x64-Setup.exe --window
+node tests/desktop-reopen-upgrade.mjs release/Moye-1.0.1-win-x64-Setup.exe release/Moye-1.1.0-win-x64-Setup.exe
+node tests/install-options.mjs release/Moye-1.1.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
 
 安装验收同时检查本机发行清单对实际安装包的签名和摘要，并直接从已安装的服务导出含中文的 PDF 与 DOCX。PDF 检查页对象和结束标记，DOCX 检查 ZIP 文件头。
+
+`tests/install-options.mjs` 在临时目录启动真实安装窗口，通过 Windows UI 自动化填写路径、勾选桌面快捷方式并完成安装。它为注册表、开始菜单和桌面快捷方式使用独立测试位置，随后验证离线重装、旧版迁移、有程序占用时的卸载保护以及用户文件保留。

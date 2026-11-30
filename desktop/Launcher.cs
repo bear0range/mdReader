@@ -156,7 +156,11 @@ internal static class Launcher {
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MoyeEditor");
             Directory.CreateDirectory(data);
             bool first;
-            using (Mutex mutex = new Mutex(true, @"Local\Moye-Desktop" + (verify ? "-test" : ""), out first)) {
+            string isolation=Environment.GetEnvironmentVariable("MOYE_INSTALL_TEST_ID");
+            Guid testId;
+            string suffix=Guid.TryParseExact(isolation,"N",out testId)?"-"+testId.ToString("N"):"";
+            using (FileStream session=File.Open(Path.Combine(root,".moye-session.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.ReadWrite))
+            using (Mutex mutex = new Mutex(true, @"Local\Moye-Desktop" + suffix + (verify ? "-test" : ""), out first)) {
                 if (!first) {
                     if (!verify) {
                         foreach (string name in new string[]{"browser", "browser-chrome", "browser-msedge", "browser-recovery"}) {

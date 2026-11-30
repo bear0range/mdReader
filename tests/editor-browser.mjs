@@ -356,6 +356,38 @@ try {
     }
     await page.locator('#mode').click();
   }
+  const measurements = await page.evaluate(async () => {
+    const { sourceLines, sourceFormatState, sourceMarkPlan } = await import(
+      '/src/editor/source-format.ts'
+    );
+    const samples = [];
+    for (const prefix of ['', '- ']) {
+      const doc = Array.from(
+        { length: 1000 },
+        (_, i) => prefix + '段落' + i + ' 包含 **文字**。',
+      ).join('\n');
+      const rows = sourceLines(doc),
+        pos = doc.indexOf('段落990');
+      const stamp = performance.now();
+      const state = sourceFormatState(rows, pos, pos);
+      const elapsed = performance.now() - stamp;
+      const again = performance.now();
+      sourceFormatState(rows, pos + 1, pos + 1);
+      const cachedMs = performance.now() - again;
+      const plan = sourceMarkPlan(rows, pos, pos + 5, 'italic');
+      if (!plan?.raw.includes('*段落990*'))
+        throw Error('Large block mark did not target its selected logical line');
+      samples.push({
+        kind: prefix ? 'list' : 'softbreak',
+        lines: 1000,
+        ms: Math.round(elapsed),
+        cachedMs: Math.round(cachedMs),
+        state,
+      });
+    }
+    return samples;
+  });
+  console.log('Source caret benchmark', JSON.stringify(measurements));
   assert.deepEqual(errors, []);
   console.log(
     'Editor browser checks passed: rich rendering, task toggle, KaTeX, Mermaid, repeated selection, Chinese IME composition, undo/redo, source sync, image paste, export HTML.',

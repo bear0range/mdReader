@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { createHash, generateKeyPairSync, verify as verifySignature } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID, verify as verifySignature } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
@@ -12,13 +12,20 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const installer = path.resolve(process.argv[2] || 'release/Moye-1.0.1-win-x64-Setup.exe');
+const { version: projectVersion } = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const installer = path.resolve(process.argv[2] || `release/Moye-${projectVersion}-win-x64-Setup.exe`);
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'moye-desktop-'));
 const root = path.join(temp, 'app');
 const data = path.join(temp, '独立文稿');
 const active = async () =>
   (await fs.readFile(path.join(root, 'current.txt'), 'utf8')).trim().split(/\r?\n/)[0];
-const env = { ...process.env, MOYE_DATA_DIR: data, MOYE_INSTALL_ROOT: root, MOYE_PORT: '0' };
+const env = {
+  ...process.env,
+  MOYE_DATA_DIR: data,
+  MOYE_INSTALL_ROOT: root,
+  MOYE_INSTALL_TEST_ID: randomUUID().replaceAll('-', ''),
+  MOYE_PORT: '0',
+};
 const verify = () =>
   exec(path.join(root, 'Moye.exe'), ['--verify'], { env, windowsHide: true, timeout: 60000 });
 let service;
@@ -26,6 +33,7 @@ try {
   await fs.mkdir(data);
   await fs.writeFile(path.join(data, 'draft.md'), '# 需要保留的内容');
   await exec(installer, ['--root', root, '--quiet', '--no-shortcut'], {
+    env,
     windowsHide: true,
     timeout: 180000,
   });

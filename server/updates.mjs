@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import appPackage from '../package.json' with { type: 'json' };
 
 const run = promisify(execFile);
 const maxInstaller = 512 * 1024 * 1024;
@@ -39,7 +40,7 @@ async function* readURL(raw, limit, localFeed) {
 }
 
 function readRelease() {
-  if (!process.env.MOYE_RELEASE_FILE) return { version: '1.0.1' };
+  if (!process.env.MOYE_RELEASE_FILE) return { version: appPackage.version };
   return JSON.parse(readFileSync(process.env.MOYE_RELEASE_FILE, 'utf8').replace(/^\uFEFF/, ''));
 }
 

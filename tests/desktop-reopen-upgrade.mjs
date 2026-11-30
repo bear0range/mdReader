@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -10,9 +11,10 @@ if (!next) throw new Error('Usage: node tests/desktop-reopen-upgrade.mjs OLD_SET
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'moye-reopen-'));
 const root = path.join(temp, 'app');
 const data = path.join(temp, 'test-data');
+const env = { ...process.env, MOYE_DATA_DIR: data, MOYE_INSTALL_TEST_ID: randomUUID().replaceAll('-', '') };
 try {
   await fs.mkdir(data);
-  await exec(path.resolve(previous), ['--root', root, '--quiet', '--no-shortcut'], {windowsHide: true});
+  await exec(path.resolve(previous), ['--root', root, '--quiet', '--no-shortcut'], {env, windowsHide: true});
   const active = (await fs.readFile(path.join(root, 'current.txt'), 'utf8')).trim();
   const metadata = path.join(root, 'versions', active, 'version.json');
   const {version} = JSON.parse(await fs.readFile(metadata, 'utf8'));
@@ -21,7 +23,7 @@ try {
   const result = await exec('powershell.exe', [
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/updates-window.ps1',
     '-InstallRoot', root, '-DataDir', data, '-UpgradeSetup', path.resolve(next),
-  ], {windowsHide: true, timeout: 100000});
+  ], {env, windowsHide: true, timeout: 100000});
   console.log(result.stdout.trim());
 } finally {
   await fs.rm(temp, {recursive: true, force: true, maxRetries: 6, retryDelay: 300});

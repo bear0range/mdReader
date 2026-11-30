@@ -63,8 +63,12 @@ try {
     & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/out:$stage\Moye.exe" /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Management.dll (Join-Path $root 'desktop\Launcher.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
     $stub = Join-Path $scratch 'setup.exe'
-    & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/out:$stub" /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll (Join-Path $root 'desktop\Setup.cs')
+    $sources = @('Setup.cs','InstallFiles.cs','InstallMaintenance.cs','InstallIntegration.cs','InstallDialog.cs') | ForEach-Object { Join-Path $root ('desktop\' + $_) }
+    & $compiler /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 $icon "/win32manifest:$root\desktop\app.manifest" "/resource:$root\desktop\legacy-1.0.1.json.gz,moye.legacy" "/out:$stub" /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll $sources
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
+    Copy-Item -LiteralPath $stub -Destination (Join-Path $stage 'Uninstall.exe')
+    & $node (Join-Path $root 'desktop\inventory.mjs') $stage
+    if ($LASTEXITCODE -ne 0) { throw 'Could not build owned-file inventory.' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $scratch 'app.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)

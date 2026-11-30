@@ -8,7 +8,7 @@ import {
   type Snapshot,
 } from './markdown';
 import { EditorState } from 'prosemirror-state';
-import type { Node as PMNode } from 'prosemirror-model';
+import { Fragment, type Node as PMNode } from 'prosemirror-model';
 import type { MarkAction, FormatState } from './line-format';
 
 export interface SourceLine {
@@ -86,6 +86,72 @@ interface TextRun {
   to: number;
   node: PMNode;
 }
+interface Bounds {
+  start: number;
+  end: number;
+}
+const indexedBlocks = new WeakMap<PMNode, { raw: string; ranges: Bounds[] | null }>();
+// Index large blocks in one serialization. Serializing a 1,000-item list for
+// each individual text run would make moving the source caret quadratic.
+function indexBlock(node: PMNode, raw: string): Bounds[] | null {
+  const cached = indexedBlocks.get(node);
+  if (cached?.raw === raw) return cached.ranges;
+  let marker = '\uE000';
+  while (raw.includes(marker) || node.textContent.includes(marker)) marker += '\uE001';
+  function annotate(n: PMNode): PMNode {
+    if (n.isText) return schema.text(marker + n.text + marker, n.marks);
+    if (n.isLeaf || n.type.spec.code) return n;
+    const children: PMNode[] = [];
+    n.forEach((c) => children.push(annotate(c)));
+    return n.copy(Fragment.fromArray(children));
+  }
+  const parts = blockMarkdown(annotate(node)).split(marker);
+  const plain = parts.join('');
+  const rows = plain.split('\n'),
+    rawRows = raw.split('\n');
+  const starts = [0];
+  for (const line of rawRows) starts.push(starts[starts.length - 1] + line.length + 1);
+  let offset = 0,
+    row = 0,
+    rowAt = 0;
+  const bounds: Bounds[] = [];
+  // Alternate Markdown spellings are localized by physical line whenever possible.
+  const diffs = new Map<number, ReturnType<typeof diffChars> | undefined>();
+  function translate(pos: number, end: boolean): number | null {
+    if (plain === raw) return pos;
+    const aligned = rows.length === rawRows.length;
+    if (aligned)
+      while (row + 1 < rows.length && pos > rowAt + rows[row].length) {
+        rowAt += rows[row].length + 1;
+        row++;
+      }
+    const a = aligned ? rows[row] : plain,
+      b = aligned ? rawRows[row] : raw;
+    const local = pos - (aligned ? rowAt : 0),
+      base = aligned ? starts[row] : 0;
+    if (a === b) return base + local;
+    const key = aligned ? row : -1;
+    if (!diffs.has(key)) diffs.set(key, diffChars(a, b, { timeout: 80 }));
+    const changes = diffs.get(key);
+    if (!changes) return null;
+    return base + translateChanges(changes, local, end);
+  }
+  let valid = true;
+  for (let i = 0; i + 2 < parts.length; i += 2) {
+    offset += parts[i].length;
+    const start = translate(offset, false);
+    offset += parts[i + 1].length;
+    const end = translate(offset, true);
+    if (start === null || end === null) {
+      valid = false;
+      break;
+    }
+    bounds.push({ start, end });
+  }
+  const ranges = valid ? bounds : null;
+  indexedBlocks.set(node, { raw, ranges });
+  return ranges;
+}
 function selectedRuns(lines: SourceLine[], start: number, end: number) {
   let snapshot = models.get(lines);
   if (!snapshot) {
@@ -106,10 +172,18 @@ function selectedRuns(lines: SourceLine[], start: number, end: number) {
     base += block.node.nodeSize;
     if (block.end <= min) continue;
     if (block.start >= max) break;
+    const index =
+      block.node.nodeSize > 1500
+        ? indexBlock(block.node, snapshot.source.slice(block.start, block.end))
+        : null;
+    let ordinal = 0;
     block.node.descendants((node, relative, parent) => {
       if (!node.isText || parent?.type.spec.code) return;
       const pos = docStart + 1 + relative;
-      const range = selectionRange(snapshot!, pos, pos + node.nodeSize);
+      const indexed = index?.[ordinal++];
+      const range = indexed
+        ? { start: block.start + indexed.start, end: block.start + indexed.end }
+        : selectionRange(snapshot!, pos, pos + node.nodeSize);
       if (!range) return;
       while (areaAt < areas.length && areas[areaAt].line.start + areas[areaAt].to <= range.start)
         areaAt++;
@@ -142,6 +216,13 @@ function mapOffset(oldText: string, next: string, offset: number, end: boolean) 
   if (oldText === next) return offset;
   const diff = diffChars(oldText, next, { timeout: 80 });
   if (!diff) return Math.min(offset, next.length);
+  return translateChanges(diff, offset, end);
+}
+function translateChanges(
+  diff: NonNullable<ReturnType<typeof diffChars>>,
+  offset: number,
+  end: boolean,
+) {
   let a = 0,
     b = 0;
   for (const part of diff) {
