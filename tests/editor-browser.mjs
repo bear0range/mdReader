@@ -17,6 +17,7 @@ import { createRoot } from 'react-dom/client'
 import Editor from '/src/editor/Editor.tsx'
 function Fixture() {
   const [text,setText] = useState(${JSON.stringify(fixture)}), [source,setSource] = useState(false)
+  const [key,setKey]=useState('笔记/文档.md');
   const editor = useRef(null), [formatState,setFormatState]=useState({bold:false,italic:false})
   return React.createElement(React.Fragment,null,
     React.createElement('button',{id:'mode',onClick:()=>setSource(v=>!v)},'切换'),
@@ -24,8 +25,9 @@ function Fixture() {
     React.createElement('button',{id:'range',onMouseDown:e=>e.preventDefault(),onClick:e=>e.target.textContent=JSON.stringify(editor.current.getSelectionRange())},'范围'),
     React.createElement('button',{id:'replace',onMouseDown:e=>e.preventDefault(),onClick:()=>editor.current.replaceSelection('新文字')},'替换'),
     React.createElement('button',{id:'jump',onClick:()=>editor.current.scrollToHeading(1)},'跳转'),
-    ...['bold','italic','code','strike','h2','bullet','ordered','quote'].map(action=>React.createElement('button',{key:action,id:action,onMouseDown:e=>e.preventDefault(),onClick:()=>editor.current.format(action),'aria-pressed':formatState[action]||false},action)),
-    React.createElement(Editor,{ref:editor,onFormatState:setFormatState,docKey:'笔记/文档.md',value:text,onChange:setText,source,onSelection:()=>{},
+    React.createElement('button',{id:'reset',onClick:()=>{setKey(k=>k+'x');setSource(false);setText('10. 第一项'+String.fromCharCode(10)+'11. 中间项'+String.fromCharCode(10)+'12. 最后项')}},'新文档'),
+    ...['bold','italic','code','strike','h2','bullet','ordered','quote','undo','redo'].map(action=>React.createElement('button',{key:action,id:action,onMouseDown:e=>e.preventDefault(),onClick:()=>editor.current.format(action),disabled:(action==='undo'&&!formatState.canUndo)||(action==='redo'&&!formatState.canRedo),'aria-pressed':formatState.listKind===action||formatState[action]||false},action)),
+    React.createElement(Editor,{ref:editor,onFormatState:setFormatState,docKey:key,value:text,onChange:setText,source,onSelection:()=>{},
       onImage:async file=>'图片/'+encodeURIComponent(file.name),onError:err=>{throw Error(err)}}),
     React.createElement('output',{id:'raw'},text),
     React.createElement('button',{id:'selected',onMouseDown:e=>e.preventDefault(),onClick:e=>e.target.textContent=editor.current.getSelection()},'选择'),
@@ -284,7 +286,7 @@ try {
     el.setSelectionRange(2, 7);
   });
   await page.locator('#ordered').click();
-  assert.equal(await field.inputValue(), '1. AAAA\n2. BBBB\nCCCC');
+  assert.equal(await field.inputValue(), '1. AAAA\n2. BBBB\n\nCCCC');
   await field.fill('**abcdef**');
   await field.evaluate((el) => {
     el.focus();
@@ -388,6 +390,139 @@ try {
     return samples;
   });
   console.log('Source caret benchmark', JSON.stringify(measurements));
+  // A three-item ordered list must split around just the middle item.
+  await page.locator('#reset').click();
+  assert.equal(await page.locator('#undo').isDisabled(), true);
+  assert.equal(await page.locator('#redo').isDisabled(), true);
+  await rich.getByText('中间项', { exact: true }).click();
+  assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'true');
+  await page.locator('#bullet').click();
+  assert.deepEqual(
+    await rich.evaluate((el) =>
+      Array.from(el.children, (x) => [x.tagName, x.getAttribute('start'), x.textContent]),
+    ),
+    [
+      ['OL', '10', '第一项'],
+      ['UL', null, '中间项'],
+      ['OL', '12', '最后项'],
+    ],
+  );
+  assert.equal(await page.locator('#bullet').getAttribute('aria-pressed'), 'true');
+  await page.locator('#ordered').click();
+  const restored = rich.locator(':scope > ol');
+  assert.equal(await restored.count(), 1);
+  assert.equal(await restored.getAttribute('start'), '10');
+  assert.equal(await restored.locator(':scope > li').count(), 3);
+  await page.locator('#bullet').click();
+  await page.locator('#bullet').click();
+  assert.equal(await rich.locator(':scope > p').textContent(), '中间项');
+  assert.equal(await page.locator('#bullet').getAttribute('aria-pressed'), 'false');
+  await page.locator('#undo').click();
+  assert.equal(await rich.locator(':scope > ul').textContent(), '中间项');
+  await page.locator('#redo').click();
+  assert.equal(await rich.locator(':scope > p').textContent(), '中间项');
+  await page.locator('#mode').click();
+  await field.focus();
+  await page.keyboard.press('Control+z');
+  assert.match(await field.inputValue(), /[*-] 中间项/);
+  await page.keyboard.press('Control+y');
+  assert.match(await field.inputValue(), /\n\n中间项\n\n/);
+  await page.locator('#reset').click();
+  await page.locator('#mode').click();
+  for (const shortcut of ['Control+Shift+8', 'Control+Shift+7']) {
+    await field.fill('9. Alpha\n1. Bravo\n1. Charlie\n   - Charlie child');
+    await field.evaluate((el) => {
+      el.focus();
+      const pos = el.value.indexOf('Bravo');
+      el.setSelectionRange(pos, pos);
+    });
+    await page.keyboard.press(shortcut);
+    assert.match(await field.inputValue(), /11\. Charlie\n    - Charlie child/);
+    await page.locator('#mode').click();
+    const tail = rich.locator(':scope > ol').last();
+    assert.equal(await tail.getAttribute('start'), '11');
+    assert.equal(await tail.locator('ul li').textContent(), 'Charlie child');
+    await page.locator('#mode').click();
+  }
+  const tree = '- 父项\n  - 子甲\n  - [x] 子乙\n  - 子丙\n- 末项';
+  await field.fill(tree);
+  await field.evaluate((el) => {
+    el.focus();
+    const i = el.value.indexOf('子乙');
+    el.setSelectionRange(i, i);
+  });
+  await page.locator('#ordered').click();
+  assert.equal(await field.inputValue(), tree.replace('  - [x] 子乙', '  1. [x] 子乙'));
+  assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'true');
+  await page.locator('#mode').click();
+  let nested = rich.locator('ol li[data-checked="true"]');
+  await nested.getByText('子乙').click();
+  const geometry = await nested.evaluate((li) => {
+    const box = li.getBoundingClientRect(),
+      p = li.querySelector('p'),
+      icon = li.querySelector('input').getBoundingClientRect();
+    const bar = p.getBoundingClientRect().left + parseFloat(getComputedStyle(p, '::before').left);
+    return { left: box.left, bar, check: icon.right };
+  });
+  assert.ok(
+    geometry.bar > geometry.left && geometry.bar > geometry.check,
+    JSON.stringify(geometry),
+  );
+  await page.locator('#ordered').click();
+  assert.equal(await rich.locator('ol').count(), 0);
+  assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'false');
+  assert.match(await rich.textContent(), /子甲.*\[x\] 子乙.*子丙/);
+  // Undo/redo accurately reflect native source text input, cutting, divergent edits and document reset.
+  await page.locator('#reset').click();
+  await page.locator('#mode').click();
+  await field.focus();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.insertText('编辑');
+  assert.equal(await page.locator('#undo').isDisabled(), false);
+  await page.keyboard.press('Control+z');
+  assert.equal(await page.locator('#undo').isDisabled(), true);
+  assert.equal(await page.locator('#redo').isDisabled(), false);
+  await page.keyboard.press('Control+Shift+z');
+  assert.match(await field.inputValue(), /编辑$/);
+  await field.evaluate((el) => el.setSelectionRange(el.value.length - 2, el.value.length));
+  await page.keyboard.press('Control+x');
+  assert.ok(!(await field.inputValue()).endsWith('编辑'));
+  await page.locator('#undo').click();
+  assert.match(await field.inputValue(), /编辑$/);
+  await page.keyboard.press('End');
+  await page.keyboard.insertText('分支');
+  assert.equal(await page.locator('#redo').isDisabled(), true);
+  await page.locator('#reset').click();
+  assert.equal(await page.locator('#undo').isDisabled(), true);
+  assert.equal(await page.locator('#redo').isDisabled(), true);
+  await rich.getByText('中间项', { exact: true }).click();
+  const orderedGeometry = await rich.getByText('中间项', { exact: true }).evaluate((el) => {
+    const p = el.closest('p'),
+      li = p.closest('li');
+    return (
+      p.getBoundingClientRect().left + parseFloat(getComputedStyle(p, '::before').left) >
+      li.getBoundingClientRect().left
+    );
+  });
+  assert.ok(
+    orderedGeometry,
+    'The line indicator stays inside the item, beyond the native two-digit ordinal.',
+  );
+  await page.keyboard.press('Control+Shift+8');
+  assert.equal(await page.locator('#bullet').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Control+Shift+8');
+  assert.equal(await rich.locator(':scope > p').textContent(), '中间项');
+  await page.locator('#mode').click();
+  await field.evaluate((el) => {
+    el.focus();
+    const pos = el.value.indexOf('中间项');
+    el.setSelectionRange(pos, pos);
+  });
+  await page.keyboard.press('Control+Shift+7');
+  assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Control+Shift+7');
+  assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'false');
+  assert.ok((await field.inputValue()).includes('中间项'));
   assert.deepEqual(errors, []);
   console.log(
     'Editor browser checks passed: rich rendering, task toggle, KaTeX, Mermaid, repeated selection, Chinese IME composition, undo/redo, source sync, image paste, export HTML.',

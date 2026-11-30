@@ -18,6 +18,8 @@ using System.Windows.Forms;
 internal static class Launcher {
     private static Process server;
     private static string data;
+    private static string baseData;
+    private static FileSession fileSession;
 
     private static void StopService() {
         if (server == null) return;
@@ -39,6 +41,15 @@ internal static class Launcher {
         start.RedirectStandardError = true;
         start.EnvironmentVariables["MOYE_PORT"] = "0";
         start.EnvironmentVariables["MOYE_DATA_DIR"] = data;
+        start.EnvironmentVariables["MOYE_BASE_DATA_DIR"] = baseData;
+        if (fileSession != null) {
+            start.EnvironmentVariables["MOYE_FILE_SESSION"] = "1";
+            start.EnvironmentVariables["MOYE_WORKSPACE"] = fileSession.DirectoryPath;
+            start.EnvironmentVariables["MOYE_OPEN_FILE"] = fileSession.FileName;
+        } else {
+            start.EnvironmentVariables.Remove("MOYE_FILE_SESSION");
+            start.EnvironmentVariables.Remove("MOYE_OPEN_FILE");
+        }
         start.EnvironmentVariables["MOYE_INSTALL_ROOT"] = root;
         start.EnvironmentVariables["MOYE_RELEASE_FILE"] = Path.Combine(app, "version.json");
         start.EnvironmentVariables["MOYE_DIST"] = Path.Combine(app, "dist");
@@ -147,29 +158,54 @@ internal static class Launcher {
         }
     }
 
+    private static bool ActivateWindow() {
+        foreach (string name in new[]{"browser","browser-chrome","browser-msedge","browser-recovery"}) {
+            IntPtr window = EditorWindow(0,Path.Combine(data,name));
+            if (window==IntPtr.Zero) continue;
+            if (IsIconic(window)) ShowWindow(window,9);
+            SetForegroundWindow(window);
+            return true;
+        }
+        return false;
+    }
+
+    // If the previous owner closes before accepting the request, take its place and serve the queued file.
+    private static bool ShouldServeFile(Mutex mutex) {
+        DateTime limit=DateTime.UtcNow.AddSeconds(45);
+        bool raised=false;
+        while (DateTime.UtcNow<limit) {
+            if (!raised) raised=ActivateWindow();
+            if (!File.Exists(fileSession.Request)) return false;
+            try { if (mutex.WaitOne(180)) return true; }
+            catch(AbandonedMutexException){return true;}
+        }
+        if (!raised) throw new IOException("文件仍在打开队列中，请关闭无响应的墨页文件窗口后重试。");
+        return false;
+    }
+
     [STAThread]
     private static int Main(string[] args) {
         bool verify = Array.IndexOf(args, "--verify") >= 0;
         try {
             string root = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            data = Environment.GetEnvironmentVariable("MOYE_DATA_DIR") ??
+            baseData = Environment.GetEnvironmentVariable("MOYE_DATA_DIR") ??
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MoyeEditor");
-            Directory.CreateDirectory(data);
+            Directory.CreateDirectory(baseData);
+            baseData=FileSession.CanonicalData(baseData);
+            if (args.Length==2 && args[0]=="--open") fileSession=FileSession.Enqueue(args[1],baseData);
+            else if (args.Length!=0 && !(args.Length==1 && args[0]=="--verify")) throw new ArgumentException("打开文档请使用 --open 和完整的 .md 文件路径。");
+            data=fileSession==null?baseData:fileSession.Data;
             bool first;
             string isolation=Environment.GetEnvironmentVariable("MOYE_INSTALL_TEST_ID");
             Guid testId;
             string suffix=Guid.TryParseExact(isolation,"N",out testId)?"-"+testId.ToString("N"):"";
             using (FileStream session=File.Open(Path.Combine(root,".moye-session.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.ReadWrite))
-            using (Mutex mutex = new Mutex(true, @"Local\Moye-Desktop" + suffix + (verify ? "-test" : ""), out first)) {
-                if (!first) {
+            using (Mutex mutex = new Mutex(true, @"Local\Moye-Desktop" + suffix + (fileSession==null?"":"-files-"+fileSession.Key) + (verify ? "-test" : ""), out first)) {
+                if (!first && fileSession!=null) {
+                    if (!ShouldServeFile(mutex)) return 0;
+                } else if (!first) {
                     if (!verify) {
-                        foreach (string name in new string[]{"browser", "browser-chrome", "browser-msedge", "browser-recovery"}) {
-                            IntPtr existing = EditorWindow(0, Path.Combine(data, name));
-                            if (existing == IntPtr.Zero) continue;
-                            if (IsIconic(existing)) ShowWindow(existing, 9);
-                            SetForegroundWindow(existing);
-                            return 0;
-                        }
+                        if(ActivateWindow())return 0;
                     }
                     if (!verify) MessageBox.Show("墨页已打开。", "墨页");
                     return verify ? 2 : 0;
@@ -178,8 +214,9 @@ internal static class Launcher {
                 string[] versions = File.ReadAllLines(pointer);
                 string address;
                 try { address = StartVersion(root, versions[0]); }
-                catch {
+                catch (Exception startupError) {
                     StopService();
+                    if(fileSession!=null)throw new IOException("无法打开「"+fileSession.FileName+"」的文件会话："+startupError.Message,startupError);
                     if (versions.Length < 2 || versions[1].Length == 0) throw;
                     address = StartVersion(root, versions[1]);
                     using (Mutex setup = new Mutex(false, @"Local\Moye-Setup")) {

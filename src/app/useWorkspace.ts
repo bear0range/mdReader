@@ -3,7 +3,10 @@ import { ApiError, flatFiles, readStored, request, storeValue } from './api';
 import type { Draft, FileData, OpenDocument, Workspace } from './api';
 
 const draftKey = (root: string, path: string) => 'draft:' + root + ':' + path;
-export function useWorkspace() {
+type OpenRequests = { requests: { id: string; path: string }[] };
+const desktopInbox = 'desktop/open-requests';
+
+export function useWorkspace(onOpenError?: (message: string) => void) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const workspaceRef = useRef<Workspace | null>(null);
   const [documents, renderDocs] = useState<OpenDocument[]>([]);
@@ -61,16 +64,17 @@ export function useWorkspace() {
       generation = epoch.current;
     if (get(path)) {
       setActive(path);
-      return;
+      return true;
     }
     const root = workspaceRef.current?.root;
-    if (!root) return;
+    if (!root) return false;
     const file = await readOpen(root, path);
-    if (generation !== epoch.current || sequence !== openSequence.current) return;
+    if (generation !== epoch.current || sequence !== openSequence.current) return false;
     if (!get(path)) update([...docs.current, file]);
     setActive(path);
+    return true;
   }
-  async function install(space: Workspace) {
+  async function install(space: Workspace, launchFile?: string) {
     const generation = ++epoch.current;
     ++openSequence.current;
     for (const timer of timers.current.values()) clearTimeout(timer);
@@ -86,14 +90,24 @@ export function useWorkspace() {
     const tabs = readStored<string[] | null>('tabs:' + space.root, null);
     if (Array.isArray(tabs)) {
       const restored = await Promise.allSettled(
-        tabs.filter((p) => existing.has(p)).map((p) => readOpen(space.root, p)),
+        tabs
+          .filter((p) => space.desktopRoot === space.root || existing.has(p))
+          .map((p) => readOpen(space.root, p)),
       );
       if (generation !== epoch.current) return;
       const reopened = restored.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
       update(reopened);
-      setActive(reopened.find((d) => d.path === last)?.path ?? reopened[0]?.path ?? '');
+      setActive(
+        reopened.find((d) => d.path === launchFile)?.path ??
+          reopened.find((d) => d.path === last)?.path ??
+          reopened[0]?.path ??
+          '',
+      );
       return;
     }
+    // The desktop inbox handles read errors and activates the named file. Avoid briefly
+    // opening an unrelated neighbour (which may be invalid or very large) on first launch.
+    if (launchFile) return;
     const path =
       files.find((f) => f.path === last)?.path ??
       files.find((f) => /欢迎|开始|指南/.test(f.name))?.path ??
@@ -105,8 +119,9 @@ export function useWorkspace() {
     setLoading(true);
     setBootError('');
     try {
-      const space = await request<Workspace>('workspace');
-      if (generation === epoch.current) await install(space);
+      const space = await request<Workspace>('workspace?startup=1');
+      const launches = space.desktopRoot ? await request<OpenRequests>(desktopInbox) : null;
+      if (generation === epoch.current) await install(space, launches?.requests[0]?.path);
     } catch (error) {
       if (generation === epoch.current || workspaceRef.current)
         setBootError(error instanceof Error ? error.message : String(error));
@@ -239,6 +254,59 @@ export function useWorkspace() {
     const next = await request<Workspace>('workspace', { method: 'POST', body: { root } });
     await install(next);
   }
+  const desktopRoot = workspace?.desktopRoot;
+  useEffect(() => {
+    if (!desktopRoot || loading) return;
+    let cancelled = false,
+      busy = false,
+      reported = '',
+      loadedTree = false;
+    const report = (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      if (reported !== message) onOpenError?.(message);
+      reported = message;
+    };
+    async function receive() {
+      if (busy || cancelled) return;
+      busy = true;
+      try {
+        const { requests } = await request<OpenRequests>(desktopInbox);
+        for (const item of requests) {
+          if (cancelled) return;
+          if (workspaceRef.current?.root !== desktopRoot) await switchTo(desktopRoot!);
+          if (cancelled) return;
+          try {
+            if (!(await open(item.path))) return;
+          } catch (error) {
+            // A moved or unreadable document should not block subsequent Explorer requests.
+            if (!(error instanceof ApiError) || ![400, 403, 404, 413, 415].includes(error.status))
+              throw error;
+            report('无法打开「' + item.path + '」：' + error.message);
+          }
+          if (cancelled) return;
+          await request(desktopInbox, { method: 'DELETE', body: { id: item.id } });
+        }
+        // The initial response only enumerates sibling documents, so the requested file
+        // becomes editable before we populate a project containing nested directories.
+        if (!loadedTree && !cancelled) {
+          loadedTree = true;
+          await refresh();
+        }
+      } catch (error) {
+        if (!cancelled) report(error);
+      } finally {
+        busy = false;
+      }
+    }
+    void receive();
+    const timer = window.setInterval(receive, 1200);
+    window.addEventListener('focus', receive);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', receive);
+    };
+  }, [desktopRoot, loading, onOpenError]);
   async function close(path: string) {
     await save(path);
     const index = docs.current.findIndex((d) => d.path === path),

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
-const setup = path.resolve(process.argv[2] || 'release/Moye-1.1.0-win-x64-Setup.exe');
+const setup = path.resolve(process.argv[2] || 'release/Moye-1.2.0-win-x64-Setup.exe');
 const legacy = path.resolve(process.argv[3] || 'release/Moye-1.0.1-win-x64-Setup.exe');
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'moye-setup-'));
 const id = randomUUID().replaceAll('-', '');
@@ -23,6 +23,12 @@ const exists = async (p) =>
 const reg = 'HKCU\\Software\\MoyeEditor.InstallTests\\' + id;
 const registration = reg + '\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MoyeEditor';
 const protocol = reg + '\\Software\\Classes\\moye-mdreader\\shell\\open\\command';
+const fileCommand = reg + '\\Software\\Classes\\MoyeEditor.Markdown\\shell\\open\\command';
+const candidates = reg + '\\Software\\Classes\\.md\\OpenWithProgids';
+const capabilities = reg + '\\Software\\MoyeEditor\\Capabilities\\FileAssociations';
+const registeredApps = reg + '\\Software\\RegisteredApplications';
+const userChoice =
+  reg + '\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.md\\UserChoice';
 const shell = path.join(os.tmpdir(), 'moye-shell-' + id);
 const start = path.join(shell, 'Programs', '墨页.lnk'),
   desktop = path.join(shell, 'Desktop', '墨页.lnk');
@@ -44,6 +50,8 @@ try {
   await fs.mkdir(root);
   const extra = path.join(root, '私人备忘.md');
   await fs.writeFile(extra, 'user file');
+  await bin('reg.exe', ['add', userChoice, '/v', 'ProgId', '/d', 'Existing.Editor', '/f']);
+  await bin('reg.exe', ['add', candidates, '/v', 'Existing.Editor', '/t', 'REG_SZ', '/f']);
   ui = spawn(setup, [], { env, windowsHide: false, stdio: ['ignore', 'ignore', 'pipe'] });
   let diagnostic = '';
   ui.stderr.on('data', (chunk) => {
@@ -60,6 +68,7 @@ try {
     String(ui.pid),
     '-Folder',
     root,
+    '-ExpectDefault',
   ]);
   assert.equal((await exited)[0], 0, diagnostic);
   ui = undefined;
@@ -75,6 +84,37 @@ try {
   assert.match(await query(registration, 'QuietUninstallString'), /Uninstall\.exe" --quiet/);
   assert.match(await query(registration, 'ModifyPath'), /Reinstall\.exe/);
   assert.match(await query(protocol), /Moye\.exe/);
+  assert.match(await query(fileCommand), /Moye\.exe" --open "%1"/);
+  assert.match(await query(candidates, 'MoyeEditor.Markdown'), /REG_NONE/i);
+  assert.match(await query(capabilities, '.md'), /MoyeEditor.Markdown/);
+  assert.match(await query(registeredApps, 'MoyeEditor'), /Software\\MoyeEditor\\Capabilities/);
+  assert.match(await query(userChoice, 'ProgId'), /Existing.Editor/);
+  const handoff = path.join(shell, 'default-settings-request.txt');
+  assert.match(
+    await fs.readFile(handoff, 'utf8'),
+    /^ms-settings:defaultapps(?:\?registeredAppUser=MoyeEditor)?$/,
+  );
+  await fs.unlink(handoff);
+  ui = spawn(setup, [], { env, windowsHide: false, stdio: 'ignore' });
+  const reinstalled = once(ui, 'exit');
+  await bin('powershell.exe', [
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    'tests/install-options-ui.ps1',
+    '-TargetProcess',
+    String(ui.pid),
+    '-Folder',
+    root,
+    '-KeepDesktopChoice',
+  ]);
+  assert.equal((await reinstalled)[0], 0);
+  ui = undefined;
+  assert.equal(await exists(handoff), false);
+  console.log(
+    'PASS .md candidate and quoted command, first interactive Settings handoff, no repeated prompt or UserChoice changes.',
+  );
   console.log(
     'PASS actual WinForms location + desktop choice, Start menu, registered uninstall, repair and protocol.',
   );
@@ -152,6 +192,12 @@ try {
   await fs.unlink(desktop);
   await assert.rejects(query(registration, 'UninstallString'));
   await assert.rejects(query(protocol));
+  await assert.rejects(query(fileCommand));
+  await assert.rejects(query(candidates, 'MoyeEditor.Markdown'));
+  await assert.rejects(query(capabilities, '.md'));
+  await assert.rejects(query(registeredApps, 'MoyeEditor'));
+  assert.match(await query(candidates, 'Existing.Editor'), /Existing.Editor/);
+  assert.match(await query(userChoice, 'ProgId'), /Existing.Editor/);
   assert.equal(await fs.readFile(extra, 'utf8'), 'user file');
   assert.equal(await fs.readFile(sentinel, 'utf8'), '需要保留的原文');
   assert.equal(await fs.readFile(path.join(version, 'extra-user.md'), 'utf8'), 'discard nothing');
@@ -209,6 +255,33 @@ try {
   await vanish(path.join(stay, 'Uninstall.exe'));
   assert.equal(await exists(stay), false);
   console.log('PASS recognized 1.0.1 automatically and upgraded in place.');
+
+  const declineRoot = path.join(temp, 'Declined default');
+  ui = spawn(setup, [], { env, windowsHide: false, stdio: 'ignore' });
+  const declined = once(ui, 'exit');
+  await bin('powershell.exe', [
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    'tests/install-options-ui.ps1',
+    '-TargetProcess',
+    String(ui.pid),
+    '-Folder',
+    declineRoot,
+    '-ExpectDefault',
+    '-DeclineDefault',
+  ]);
+  assert.equal((await declined)[0], 0);
+  ui = undefined;
+  assert.equal(await exists(handoff), false);
+  assert.match(await query(userChoice, 'ProgId'), /Existing.Editor/);
+  assert.match(await query(fileCommand), /Moye\.exe" --open "%1"/);
+  await bin(path.join(declineRoot, 'Uninstall.exe'), ['--quiet']);
+  await vanish(path.join(declineRoot, 'Uninstall.exe'));
+  console.log(
+    'PASS declining the prompt preserved the existing default and kept Open With available.',
+  );
 
   const conflict = path.join(temp, 'Occupied');
   await fs.mkdir(conflict);

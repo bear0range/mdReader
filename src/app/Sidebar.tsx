@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Entry, Workspace } from './api';
-import { Brand, IconButton, Popover } from './Controls';
+import { Brand, IconButton, Popover, shortcutHint, shortcutText } from './Controls';
 export type FileAction = (type: 'file' | 'folder' | 'rename' | 'delete', path?: string) => void;
 type Props = {
   space: Workspace | null;
@@ -153,6 +153,7 @@ export function Sidebar({
           <Search />
           <input
             aria-label="搜索文件"
+            {...shortcutHint('搜索文件', 'Mod+K')}
             placeholder="搜索文件"
             ref={searchRef}
             value={query}
@@ -163,7 +164,7 @@ export function Sidebar({
               <X />
             </IconButton>
           ) : (
-            <kbd>Ctrl K</kbd>
+            <kbd>{shortcutText('Mod+K')}</kbd>
           )}
         </label>
       </div>
@@ -176,7 +177,7 @@ export function Sidebar({
           <IconButton label="新建文件夹" onClick={() => onAction('folder')}>
             <FolderPlus />
           </IconButton>
-          <IconButton label="新建文档" onClick={() => onAction('file')}>
+          <IconButton label="新建文档" shortcut="Mod+N" onClick={() => onAction('file')}>
             <FilePlus2 />
           </IconButton>
         </div>

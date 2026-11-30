@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createWorkspaceService } from './workspace.mjs';
+import { desktopInbox } from './desktop-open.mjs';
 import { createAIService } from './ai.mjs';
 import { createUpdateService } from './updates.mjs';
 import { makeExport } from './export.mjs';
@@ -20,7 +21,23 @@ const dataDir = path.resolve(
 const workspace = await createWorkspaceService({
   dataDir,
   initialRoot: process.env.MOYE_WORKSPACE,
+  fileSession: process.env.MOYE_FILE_SESSION === '1',
 });
+const inbox = process.env.MOYE_FILE_SESSION === '1' ? desktopInbox(dataDir) : null;
+// A new file window starts with the user's editor and model preferences. Separate
+// writable profiles keep simultaneous windows from overwriting each other's state.
+const baseProfile = inbox && process.env.MOYE_BASE_DATA_DIR;
+if (baseProfile && path.resolve(baseProfile) !== dataDir) {
+  try {
+    await fs.copyFile(
+      path.join(baseProfile, 'assistant-v1.json'),
+      path.join(dataDir, 'assistant-v1.json'),
+      fs.constants.COPYFILE_EXCL,
+    );
+  } catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'EEXIST') throw error;
+  }
+}
 const ai = await createAIService({ dataDir });
 const updates = await createUpdateService({ dataDir });
 const fail = (code, msg) => {
@@ -48,6 +65,16 @@ try {
   prefs = JSON.parse(await fs.readFile(prefPath, 'utf8'));
 } catch (e) {
   if (e.code !== 'ENOENT') throw e;
+  if (baseProfile) {
+    try {
+      const mainPrefs = JSON.parse(await fs.readFile(path.join(baseProfile, 'ui-v1.json'), 'utf8'));
+      for (const key of ['moye.v1.theme', 'moye.v1.source']) {
+        if (typeof mainPrefs[key] === 'string') prefs[key] = mainPrefs[key];
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
 }
 async function readBody(req) {
   if (['GET', 'HEAD'].includes(req.method)) return {};
@@ -94,6 +121,14 @@ const server = http.createServer(async (req, res) => {
       )
         fail(403, '请求来源未获允许');
       const body = await readBody(req);
+      if (inbox && url.pathname === '/api/desktop/open-requests') {
+        if (req.method === 'GET') return json(res, { requests: await inbox.list() });
+        if (req.method === 'DELETE') {
+          await inbox.acknowledge(body.id);
+          return json(res, { ok: true });
+        }
+        fail(405, '请求方法无效');
+      }
       if (url.pathname === '/api/workspace/choose' && req.method === 'POST') {
         if (process.platform !== 'win32') fail(501, '此平台请直接输入目录路径');
         const picker =

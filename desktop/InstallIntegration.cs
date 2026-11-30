@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Win32;
 
-internal sealed class InstallIntegration {
+internal sealed partial class InstallIntegration {
     private readonly string prefix;
     private readonly string programs;
     private readonly string desktop;
@@ -75,11 +75,13 @@ internal sealed class InstallIntegration {
         dynamic link = Shortcut(file);
         link.TargetPath = Path.Combine(root,"Moye.exe"); link.WorkingDirectory = root; link.Save();
     }
-    private static void Set(string path, string name, object value, InstallTransaction tx) {
+    private static void Set(string path, string name, object value, InstallTransaction tx, RegistryValueKind? requestedKind = null) {
         using (var existing = Registry.CurrentUser.OpenSubKey(path)) {
             bool hadKey = existing != null;
-            object before = hadKey ? existing.GetValue(name) : null;
-            var kind = before == null ? RegistryValueKind.String : existing.GetValueKind(name);
+            bool hadValue = hadKey && existing.GetValueNames().Any(n=>InstallFiles.Same(n,name));
+            var kind = hadValue ? existing.GetValueKind(name) : RegistryValueKind.String;
+            object before = hadValue ? existing.GetValue(name) : null;
+            if(hadValue && before==null && kind==RegistryValueKind.None)before=new byte[0];
             tx.OnRollback(delegate {
                 using (var restore = Registry.CurrentUser.CreateSubKey(path)) {
                     if (before != null) restore.SetValue(name, before, kind);
@@ -90,6 +92,7 @@ internal sealed class InstallIntegration {
         }
         using (var k = Registry.CurrentUser.CreateSubKey(path)) {
             if (value == null) k.DeleteValue(name, false);
+            else if (requestedKind.HasValue) k.SetValue(name,value,requestedKind.Value);
             else k.SetValue(name,value);
         }
     }
@@ -100,6 +103,7 @@ internal sealed class InstallIntegration {
         Registry.CurrentUser.DeleteSubKey(path,false);
     }
     internal void Write(string root, string previous, string version, bool withDesktop, InstallTransaction tx) {
+        RegisterMarkdown(root,previous,tx);
         string owner = Value(Registration,"InstallLocation"), cmd = Value(Scheme + @"\shell\open\command","");
         if (owner != null && !InstallFiles.Same(owner,root) && !InstallFiles.Same(owner,previous))
             throw new IOException("卸载登记属于另一位置，请先核对已有安装。");
@@ -116,6 +120,7 @@ internal sealed class InstallIntegration {
         Set(Scheme + @"\shell\open\command","",Command(root),tx);
     }
     internal void Remove(string root, InstallTransaction tx) {
+        UnregisterMarkdown(root,tx);
         Link(programs,root,null,false,tx); Link(desktop,root,null,false,tx);
         if (InstallFiles.Same(Value(Registration,"InstallLocation"),root)) {
             foreach (string n in new[]{"InstallLocation","DisplayName","DisplayVersion","Publisher","DisplayIcon","UninstallString","QuietUninstallString","ModifyPath"})

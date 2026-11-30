@@ -5,6 +5,9 @@
 |方法与路径（前缀 /api）|输入|响应|
 |---|---|---|
 |GET /workspace|无|root、name、递归 tree、recentRoots|
+|GET /workspace?startup=1|启动工作台|文件会话返回 desktopRoot 和同目录文稿以优先打开目标；普通工作区继续返回完整文件树|
+|GET /desktop/open-requests|仅 Windows 文件会话|requests，每项含 id 与单个 .md 文件名，按投递顺序读取|
+|DELETE /desktop/open-requests|JSON 对象含 id|确认已处理的本地启动请求；重复确认返回 ok|
 |POST /workspace/choose|空对象，用户主动选择|root 为绝对路径，取消为 null|
 |POST /workspace|root 为已存在目录绝对路径|新工作区|
 |POST /entry|path、type=file/folder、可选 content|path|

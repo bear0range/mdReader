@@ -4,9 +4,13 @@
 
 1.0.1 修复了 Edge 把窗口请求交给已有进程时，启动器提前关闭本地服务的问题。安装器会同时更新已有安装的启动器，并为当前用户注册 `moye-mdreader://open`。在仓库根目录直接打开 `index.html` 后，可通过“打开墨页”进入桌面编辑器。
 
-Windows 10/11 x64 用户运行 `release/Moye-1.1.0-win-x64-Setup.exe`，在安装窗口中输入或浏览选择安装目录，并选择是否创建桌面快捷方式。完成后从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
+Windows 10/11 x64 用户运行 `release/Moye-1.2.0-win-x64-Setup.exe`，在安装窗口中输入或浏览选择安装目录，并选择是否创建桌面快捷方式。完成后从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
 
 程序默认安装在 `%LOCALAPPDATA%\Programs\Moye`，数据默认位于 `%LOCALAPPDATA%\MoyeEditor`。工作区可以是用户选择的其他目录。开始菜单快捷方式指向所选安装目录内的 `Moye.exe`。启动器选择空闲的本机端口，在浏览器应用窗口内显示编辑器。关闭窗口会停止本机服务。
+
+安装器会把墨页注册为当前用户的 Markdown 打开方式。首次交互安装后选择「是」，会进入 Windows 默认应用设置。为 `.md` 选择「墨页」并确认即可；选择「否」仍可通过资源管理器的「打开方式」使用墨页。静默更新会保留用户选择。Windows 11 的受支持版本可直接进入墨页的设置项，Windows 10 从默认应用页面按扩展名选择。[Microsoft 默认应用设置说明](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-default-apps-settings)
+
+默认打开命令将完整文稿路径交给启动器。同目录再次打开文件时，现有窗口会添加或激活对应标签。其他目录使用独立窗口，主工作区可继续编辑。文件窗口的草稿、浏览器配置与标签按目录保存在数据目录的 `file-sessions` 下。新文件窗口从主工作台继承已保存的主题、源码视图和模型配置。
 
 如需重装，可直接运行安装目录内的 `Reinstall.exe`，无需重新下载安装包。卸载前请保存文稿并关闭墨页，然后在「控制面板 → 程序和功能」中选择「墨页」并点击「卸载」，或运行安装目录内的 `Uninstall.exe`。文稿、草稿和设置保留，重新安装后可继续使用。诊断日志位于数据目录内的 `desktop.log`。
 
@@ -36,8 +40,8 @@ openssl pkey -in publisher-private.pem -pubout -out publisher-public.pem
 在项目目录执行以下示例，示例域名和密钥路径应替换为实际值。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Version 1.1.0 -Feed https://updates.example.org/moye/release.json -PublicKeyFile D:\keys\publisher-public.pem
-node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe https://updates.example.org/moye/Moye-1.1.0-win-x64-Setup.exe D:\keys\publisher-private.pem release/release.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Version 1.2.0 -Feed https://updates.example.org/moye/release.json -PublicKeyFile D:\keys\publisher-public.pem
+node scripts/release-manifest.mjs 1.2.0 release/Moye-1.2.0-win-x64-Setup.exe https://updates.example.org/moye/Moye-1.2.0-win-x64-Setup.exe D:\keys\publisher-private.pem release/release.json
 ```
 
 先发布不可变的版本安装文件，再替换清单。内网离线渠道也可使用绝对 `file:///D:/...` 本机 URI。HTTPS 渠道仅接受 HTTPS 下载地址。应用在启动后三秒及之后每 24 小时检查一次，也支持从「设置 → 应用更新」手动检查。后台验证清单签名、版本、大小和 SHA-256 后才运行安装器。新版本完整解压后，安装器以原子替换切换 `current.txt`。旧会话可以继续写作，重新打开后进入新版。若新版服务未能启动或首页探测失败，启动器会尝试上一版并恢复版本指针。历次安装程序目录保存在 `versions/`，可在关闭应用时清理 `current.txt` 所列两项以外的旧版本目录。
@@ -50,10 +54,11 @@ node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe htt
 
 ```powershell
 node --test tests/updates.test.mjs
-node tests/updates-desktop.mjs release/Moye-1.1.0-win-x64-Setup.exe
-node tests/updates-desktop.mjs release/Moye-1.1.0-win-x64-Setup.exe --window
-node tests/desktop-reopen-upgrade.mjs release/Moye-1.0.1-win-x64-Setup.exe release/Moye-1.1.0-win-x64-Setup.exe
-node tests/install-options.mjs release/Moye-1.1.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.2.0-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.2.0-win-x64-Setup.exe --window
+node tests/desktop-reopen-upgrade.mjs release/Moye-1.1.0-win-x64-Setup.exe release/Moye-1.2.0-win-x64-Setup.exe
+node tests/install-options.mjs release/Moye-1.2.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
+node tests/install-options-open.mjs release/Moye-1.2.0-win-x64-Setup.exe
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
@@ -61,3 +66,5 @@ node tests/install-options.mjs release/Moye-1.1.0-win-x64-Setup.exe release/Moye
 安装验收同时检查本机发行清单对实际安装包的签名和摘要，并直接从已安装的服务导出含中文的 PDF 与 DOCX。PDF 检查页对象和结束标记，DOCX 检查 ZIP 文件头。
 
 `tests/install-options.mjs` 在临时目录启动真实安装窗口，通过 Windows UI 自动化填写路径、勾选桌面快捷方式并完成安装。它为注册表、开始菜单和桌面快捷方式使用独立测试位置，随后验证离线重装、旧版迁移、有程序占用时的卸载保护以及用户文件保留。
+
+`tests/install-options-open.mjs` 使用已安装的打开命令和隔离的 Edge 窗口验证首次打开、同目录切换标签、再次激活、跨目录打开及原工作台文稿保留。系统默认应用的最后选择由用户在 Windows 设置中完成。

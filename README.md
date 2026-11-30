@@ -6,9 +6,11 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 
 ![墨页桌面工作台](docs/screenshots/workspace.png)
 
-双击 **release/Moye-1.1.0-win-x64-Setup.exe**，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+双击 **release/Moye-1.2.0-win-x64-Setup.exe**，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
 
 需要修复时，运行安装目录中的 `Reinstall.exe`。需要卸载时，关闭墨页，在 Windows「控制面板 → 程序和功能」中选择「墨页」，也可运行安装目录中的 `Uninstall.exe`。卸载会保留文稿和工作区。
+
+首次交互安装完成后，会询问是否将墨页设为 `.md` 默认应用。选择「是」，在 Windows 默认应用设置里为 `.md` 选择「墨页」并确认。以后双击文稿就会打开原文件；同一目录的文稿进入同一窗口的不同标签。稍后也可到「设置 → 应用 → 默认应用」更改选择。
 
 安装后也可双击仓库根目录的 `index.html`，点击“打开墨页”。浏览器第一次询问是否打开外部应用时，选择打开。该按钮调用当前 Windows 用户的桌面安装；运行开发服务器时，相同入口直接显示编辑器。
 
@@ -20,6 +22,8 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 6. 右上“导出”可下载 Word、PDF 或 HTML。设置中可更改主题或检查更新。专注模式保留编辑区，按 Esc 可退出。
 
 编辑区左侧的行标能帮你分辨已经创建的空行和文末余白。选中文字后，点粗体或斜体可格式化选区；只有光标时，同一按钮会格式化当前行。在空行开启格式后，新输入的文字会沿用它。粗体和斜体各有自己的提示色，可同时开启。
+
+工具栏会高亮光标所在行的列表类型。点击高亮按钮可取消该项列表，点击另一种可转换类型。有序列表用 Ctrl+Shift+7，无序列表用 Ctrl+Shift+8。悬停在带快捷键的按钮上可查看键位。撤销和重做分别使用 Ctrl+Z 和 Ctrl+Y，当前文稿无法执行的操作会变灰。
 
 ## 源码构建
 
@@ -38,7 +42,7 @@ pnpm start
 pnpm run check
 node scripts/bundle.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
-node tests/updates-desktop.mjs release/Moye-1.1.0-win-x64-Setup.exe --window
+node tests/updates-desktop.mjs release/Moye-1.2.0-win-x64-Setup.exe --window
 ```
 
 check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。

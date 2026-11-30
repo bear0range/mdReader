@@ -42,12 +42,41 @@ async function setup(t) {
   return {
     base,
     dataDir,
+    url: 'http://127.0.0.1:' + server.address().port,
     request,
     restart: async () => {
       service = await createWorkspaceService({ dataDir });
     },
   };
 }
+
+test(
+  'Windows workspace and Explorer sessions cannot overwrite each other on concurrent saves',
+  { skip: process.platform !== 'win32' },
+  async (t) => {
+    const first = await setup(t),
+      other = await setup(t);
+    const { root } = await first.request('GET', 'workspace');
+    await other.request('POST', 'workspace', { root });
+    const name = '同一份.md';
+    await first.request('POST', 'entry', { type: 'file', path: name, content: '原稿' }, 201);
+    const { revision } = await first.request('GET', 'file?path=' + encodeURIComponent(name));
+    const responses = await Promise.all(
+      [first, other].map((session, index) =>
+        fetch(session.url + '/api/file', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: name, revision, content: '窗口' + index }),
+        }),
+      ),
+    );
+    assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(
+      await fs.readFile(path.join(root, name), 'utf8'),
+      '窗口' + responses.findIndex((r) => r.ok),
+    );
+  },
+);
 
 test('native Markdown, nested tree, hash conflict, history and trash survive the editing lifecycle', async (t) => {
   const { request } = await setup(t);

@@ -31,8 +31,16 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import Editor from './editor/Editor';
-import { ActionDialog, IconButton, Modal, Popover } from './app/Controls';
+import Editor, { type EditorFormatState } from './editor/Editor';
+import { editorShortcuts } from './editor/shortcuts';
+import {
+  ActionDialog,
+  IconButton,
+  Modal,
+  Popover,
+  shortcutHint,
+  shortcutText,
+} from './app/Controls';
 import { Outline, HistoryDialog } from './app/Inspector';
 import { Sidebar } from './app/Sidebar';
 import { directory, fileName, joinPath, readStored, request, storeValue } from './app/api';
@@ -73,7 +81,8 @@ const fmtActions = [
 ] as const;
 
 export default function App() {
-  const w = useWorkspace(),
+  const [notice, setNotice] = useState('');
+  const w = useWorkspace(setNotice),
     space = w.workspace,
     d = w.documents.find((doc) => doc.path === w.active);
   const [dialog, setDialog] = useState<Dialog | null>(null),
@@ -85,11 +94,16 @@ export default function App() {
     innerWidth >= 1280 ? 'outline' : '',
   );
   const [theme, setTheme] = useState<Theme>(() => readStored('theme', 'system'));
-  const [notice, setNotice] = useState(''),
-    [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [selection, setSelection] = useState(''),
     [range, setRange] = useState<{ start: number; end: number } | null>(null);
-  const [marks, setMarks] = useState({ bold: false, italic: false });
+  const [formatState, setFormatState] = useState<EditorFormatState>({
+    bold: false,
+    italic: false,
+    listKind: null,
+    canUndo: false,
+    canRedo: false,
+  });
   const editor = useRef<EditorRef>(null),
     search = useRef<HTMLInputElement>(null),
     tabs = useRef<HTMLDivElement>(null);
@@ -155,7 +169,8 @@ export default function App() {
   }, [w.active]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.isComposing || document.querySelector('[aria-modal="true"]')) return;
+      if (e.defaultPrevented || e.isComposing || document.querySelector('[aria-modal="true"]'))
+        return;
       if (e.key === 'Escape') {
         setMenu('');
         if (focused) setFocused(false);
@@ -165,7 +180,7 @@ export default function App() {
         }
         return;
       }
-      if (!e.ctrlKey && !e.metaKey) return;
+      if ((!e.ctrlKey && !e.metaKey) || e.altKey || e.shiftKey) return;
       switch (e.key.toLowerCase()) {
         case 's':
           e.preventDefault();
@@ -178,7 +193,6 @@ export default function App() {
           setTimeout(() => search.current?.focus(), 0);
           break;
         case 'n':
-          if (e.altKey) return;
           e.preventDefault();
           showDialog('file');
           break;
@@ -200,6 +214,11 @@ export default function App() {
     editor.current?.format(action);
     setMenu('');
   };
+  function pressedFormat(key: (typeof fmtActions)[number]['key']) {
+    if (key === 'bold' || key === 'italic') return formatState[key];
+    if (key === 'bullet' || key === 'ordered') return formatState.listKind === key;
+    return undefined;
+  }
   async function addImage(file: File) {
     if (!d || !space) throw new Error('请先打开文档。');
     if (file.size > 12 * 1024 * 1024) throw new Error('请选择小于 12 MB 的图片。');
@@ -433,6 +452,7 @@ export default function App() {
           {(!sidebar || focused) && (
             <IconButton
               label={focused ? '退出专注模式' : '展开文件栏'}
+              shortcut={focused ? 'Escape' : undefined}
               onClick={() => (focused ? setFocused(false) : setSidebar(true))}
             >
               <PanelLeftOpen />
@@ -463,6 +483,7 @@ export default function App() {
             ))}
             <IconButton
               label="新增 Markdown 文档"
+              shortcut="Mod+N"
               onClick={() => showDialog('file')}
               disabled={!space}
             >
@@ -472,6 +493,7 @@ export default function App() {
           <div className="header-actions">
             <IconButton
               label={focused ? '退出专注模式' : '进入专注模式'}
+              shortcut={focused ? 'Escape' : undefined}
               aria-pressed={focused}
               onClick={focusMode}
             >
@@ -481,6 +503,7 @@ export default function App() {
               className={'assistant-trigger ' + (panel === 'ai' ? 'selected' : '')}
               disabled={!available}
               aria-label="AI 助手"
+              title="AI 助手"
               onClick={openAI}
             >
               <Sparkles />
@@ -511,7 +534,11 @@ export default function App() {
               <button className="btn" onClick={() => setSidebar(true)}>
                 浏览文件
               </button>
-              <button className="btn primary" onClick={() => showDialog('file')}>
+              <button
+                className="btn primary"
+                {...shortcutHint('新建文档', 'Mod+N')}
+                onClick={() => showDialog('file')}
+              >
                 新建文档
               </button>
             </div>
@@ -536,6 +563,7 @@ export default function App() {
                   className={'text-button ' + (source ? 'active' : '')}
                   aria-pressed={source}
                   aria-label="切换源码模式"
+                  {...shortcutHint(source ? '返回编辑' : '切换源码模式', 'Mod+E')}
                   onClick={() => setSource((v) => !v)}
                 >
                   <Braces />
@@ -544,6 +572,8 @@ export default function App() {
                 <div className="anchor">
                   <button
                     className="text-button"
+                    title="导出文档"
+                    aria-label="导出"
                     aria-expanded={menu === 'export'}
                     disabled={exporting}
                     onClick={() => toggleMenu('export')}
@@ -579,6 +609,7 @@ export default function App() {
                     <button
                       disabled={!available}
                       className="style-picker"
+                      title={'选择标题级别（' + shortcutText(editorShortcuts.h1) + ' / 2 / 3）'}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => toggleMenu('style')}
                     >
@@ -590,10 +621,14 @@ export default function App() {
                         {(['h1', 'h2', 'h3'] as const).map((s, i) => (
                           <button
                             key={s}
+                            className="heading-command"
+                            {...shortcutHint(`${i + 1} 级标题`, editorShortcuts[s])}
+                            aria-label={`${i + 1} 级标题`}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => format(s)}
                           >
                             {i + 1} 级标题
+                            <kbd>{shortcutText(editorShortcuts[s])}</kbd>
                           </button>
                         ))}
                       </Popover>
@@ -604,13 +639,14 @@ export default function App() {
                     <IconButton
                       key={key}
                       label={title}
+                      shortcut={editorShortcuts[key]}
                       title={
                         key === 'bold' || key === 'italic'
                           ? `${title}（选中文字或光标所在行）`
                           : title
                       }
                       data-format={key}
-                      aria-pressed={key === 'bold' || key === 'italic' ? marks[key] : undefined}
+                      aria-pressed={pressedFormat(key)}
                       disabled={!available}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => format(key)}
@@ -621,7 +657,8 @@ export default function App() {
                   <i />
                   <IconButton
                     label="撤销"
-                    disabled={!available}
+                    shortcut={editorShortcuts.undo}
+                    disabled={!available || !formatState.canUndo}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => format('undo')}
                   >
@@ -629,7 +666,10 @@ export default function App() {
                   </IconButton>
                   <IconButton
                     label="重做"
-                    disabled={!available}
+                    shortcut={
+                      editorShortcuts.redo + (shortcutText('Mod') === 'Ctrl' ? ' Mod+Y' : '')
+                    }
+                    disabled={!available || !formatState.canRedo}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => format('redo')}
                   >
@@ -684,7 +724,7 @@ export default function App() {
                       onChange={(text) => w.edit(d.path, text)}
                       onImage={addImage}
                       onSelection={select}
-                      onFormatState={setMarks}
+                      onFormatState={setFormatState}
                       onError={setNotice}
                     />
                   </div>
@@ -726,7 +766,7 @@ export default function App() {
                 <button
                   className="save-state"
                   onClick={() => run(w.save(d.path))}
-                  title="立即保存 (Ctrl+S)"
+                  {...shortcutHint('立即保存', 'Mod+S')}
                 >
                   {d.status === 'saved' ? (
                     <Check />

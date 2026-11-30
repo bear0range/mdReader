@@ -1,5 +1,5 @@
 import { baseKeymap, chainCommands, exitCode, setBlockType, wrapIn } from 'prosemirror-commands';
-import { history, undo, redo } from 'prosemirror-history';
+import { toggleList } from './lists';
 import {
   InputRule,
   inputRules,
@@ -8,7 +8,7 @@ import {
   undoInputRule,
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { wrapInList, sinkListItem, liftListItem, splitListItem } from 'prosemirror-schema-list';
+import { sinkListItem, liftListItem, splitListItem } from 'prosemirror-schema-list';
 import { Plugin, PluginKey, type Command } from 'prosemirror-state';
 import { schema } from './markdown';
 import { activeLine, toggleLineMark } from './line-format';
@@ -28,11 +28,9 @@ export const commands: Record<string, Command> = {
   h1: setBlockType(nodes.heading, { level: 1 }),
   h2: setBlockType(nodes.heading, { level: 2 }),
   h3: setBlockType(nodes.heading, { level: 3 }),
-  bullet: wrapInList(nodes.bullet_list),
-  ordered: wrapInList(nodes.ordered_list),
+  bullet: toggleList('bullet'),
+  ordered: toggleList('ordered'),
   quote: wrapIn(nodes.blockquote),
-  undo,
-  redo,
   paragraph: setBlockType(nodes.paragraph),
 };
 export const uploadAnchors = new PluginKey<Map<number, number>>('image-anchors');
@@ -62,16 +60,9 @@ export function plugins() {
     ),
   ];
   return [
-    history(),
     new Plugin({ props: { decorations: activeLine } }),
     inputRules({ rules }),
     keymap({
-      'Mod-z': undo,
-      'Shift-Mod-z': redo,
-      'Mod-y': redo,
-      'Mod-b': commands.bold,
-      'Mod-i': commands.italic,
-      'Mod-`': commands.code,
       Backspace: chainCommands(undoInputRule, baseKeymap.Backspace),
       Enter: splitListItem(nodes.list_item),
       'Mod-Enter': exitCode,

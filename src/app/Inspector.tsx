@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlignLeft, CornerDownRight, History, RotateCcw, X } from 'lucide-react';
 import { extractHeadings, request } from './api';
-import { IconButton, Modal } from './Controls';
+import { IconButton, Modal, shortcutHint } from './Controls';
 
 export function Outline({
   content,
@@ -132,7 +132,12 @@ export function HistoryDialog({
         </p>
       )}
       <footer>
-        <button className="btn" onClick={onClose} disabled={busy}>
+        <button
+          className="btn"
+          {...shortcutHint('关闭', 'Escape')}
+          onClick={onClose}
+          disabled={busy}
+        >
           关闭
         </button>
         <button className="btn primary" onClick={() => void restore()} disabled={busy || !selected}>

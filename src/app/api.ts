@@ -1,5 +1,11 @@
 export type Entry = { name: string; path: string; type: 'file' | 'folder'; children?: Entry[] };
-export type Workspace = { root: string; name: string; tree: Entry[]; recentRoots: string[] };
+export type Workspace = {
+  root: string;
+  name: string;
+  tree: Entry[];
+  recentRoots: string[];
+  desktopRoot?: string;
+};
 export type Draft = { content: string; baseRevision: string; updatedAt?: number | string };
 export type FileData = { path: string; content: string; revision: string; draft?: Draft | null };
 export type OpenDocument = FileData & {

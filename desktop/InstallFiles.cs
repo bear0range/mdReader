@@ -13,6 +13,7 @@ internal sealed class InstallState {
     public string product { get; set; }
     public bool integrated { get; set; }
     public bool desktop { get; set; }
+    public bool defaultPromptShown { get; set; }
     public List<string> versions { get; set; }
     public Dictionary<string,string> catalogs { get; set; }
     public Dictionary<string,string> rootFiles { get; set; }

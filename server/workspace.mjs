@@ -1,6 +1,9 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import net from 'node:net';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const md = /\.(md|markdown|mdown|mkd)$/i;
 const maxBytes = 16 * 1024 * 1024;
@@ -29,6 +32,32 @@ function hash(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
+// Explorer and the main workspace can run in different Windows processes. Serialize
+// their revision check and replacement of the same file. The OS releases a pipe
+// when its owner exits, including after a crash; no lockfile is left in the document folder.
+async function saveWithLock(file, operation) {
+  if (process.platform !== 'win32') return operation();
+  const pipe = '\\\\.\\pipe\\moye-save-' + hash(file.toUpperCase());
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    const guard = net.createServer((socket) => socket.destroy());
+    try {
+      guard.listen(pipe);
+      await once(guard, 'listening');
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      if (Date.now() >= deadline) fail(409, '另一个窗口正在保存此文件，请稍后重试');
+      await delay(25);
+      continue;
+    }
+    try {
+      return await operation();
+    } finally {
+      await new Promise((resolve) => guard.close(resolve));
+    }
+  }
+}
+
 async function info(p) {
   try {
     return await fs.lstat(p);
@@ -43,9 +72,9 @@ function relativeName(value) {
   const parts = value.split('/');
   if (
     parts.some(
-      (p) =>
+      (p, index) =>
         !p ||
-        p.startsWith('.') ||
+        (p.startsWith('.') && !(index === parts.length - 1 && md.test(p))) ||
         /[. ]$/.test(p) ||
         /[<>:"|?*\\\x00-\x1f]/.test(p) ||
         /^(con|nul|prn|aux|com[1-9¹²³]|lpt[1-9¹²³])(\.|$)/i.test(p),
@@ -136,20 +165,25 @@ function json(res, data, status = 200) {
   return true;
 }
 
-async function tree(root, prefix = '') {
+async function tree(root, prefix = '', siblingsOnly = false) {
   const entries = await fs.readdir(path.join(root, prefix), { withFileTypes: true });
   const list = [];
   for (const e of entries) {
-    if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+    if ((e.name.startsWith('.') && !(e.isFile() && md.test(e.name))) || e.isSymbolicLink())
+      continue;
     const name = prefix ? prefix + '/' + e.name : e.name;
     try {
       relativeName(name);
     } catch {
       continue;
     }
-    if (e.isDirectory())
-      list.push({ type: 'folder', path: name, name: e.name, children: await tree(root, name) });
-    else if (e.isFile() && md.test(name)) list.push({ type: 'file', path: name, name: e.name });
+    if (e.isDirectory() && !siblingsOnly) {
+      try {
+        list.push({ type: 'folder', path: name, name: e.name, children: await tree(root, name) });
+      } catch (error) {
+        if (!['ENOENT', 'EACCES', 'EPERM', 'ENOTDIR'].includes(error.code)) throw error;
+      }
+    } else if (e.isFile() && md.test(name)) list.push({ type: 'file', path: name, name: e.name });
   }
   return list.sort(
     (a, b) =>
@@ -169,7 +203,7 @@ function imageFormat(bytes) {
   fail(415, '支持 PNG、JPEG、GIF 和 WebP 图片');
 }
 
-export async function createWorkspaceService({ dataDir, initialRoot }) {
+export async function createWorkspaceService({ dataDir, initialRoot, fileSession = false }) {
   await fs.mkdir(dataDir, { recursive: true });
   dataDir = await fs.realpath(dataDir);
   const privateRoot = path.join(dataDir, 'storage');
@@ -177,14 +211,22 @@ export async function createWorkspaceService({ dataDir, initialRoot }) {
   const configFile = path.join(privateRoot, 'workspace.json');
   let config = await readJson(configFile, { recentRoots: [] });
   const defaultRoot = path.join(dataDir, '文稿');
+  const desktopRoot = fileSession ? await fs.realpath(initialRoot) : null;
+  // A file on a drive root or in the user's home is editable without treating its
+  // entire subtree as a workspace. The regular workspace picker retains its boundary.
+  const shallowRoot =
+    desktopRoot &&
+    (within(desktopRoot, privateRoot) || desktopRoot === path.parse(desktopRoot).root)
+      ? desktopRoot
+      : null;
   let root;
   async function openRoot(p) {
     if (typeof p !== 'string' || !path.isAbsolute(p)) fail(400, '请输入文件夹的绝对路径');
     const resolved = await fs.realpath(p);
     if (
       within(privateRoot, resolved) ||
-      within(resolved, privateRoot) ||
-      resolved === path.parse(resolved).root
+      (resolved !== shallowRoot &&
+        (within(resolved, privateRoot) || resolved === path.parse(resolved).root))
     ) {
       fail(403, '请选择独立的文稿文件夹');
     }
@@ -205,13 +247,16 @@ export async function createWorkspaceService({ dataDir, initialRoot }) {
     await openRoot(defaultRoot);
   }
 
-  function workspaceView() {
-    return tree(root).then((entries) => ({
-      root,
-      name: path.basename(root),
-      tree: entries,
-      recentRoots: config.recentRoots,
-    }));
+  function workspaceView(startup = false) {
+    return tree(root, '', root === shallowRoot || (startup && root === desktopRoot)).then(
+      (entries) => ({
+        root,
+        name: path.basename(root) || root,
+        tree: entries,
+        recentRoots: config.recentRoots,
+        ...(desktopRoot && { desktopRoot }),
+      }),
+    );
   }
 
   // The mirrored hierarchy allows renaming all the history and drafts when a folder moves.
@@ -232,6 +277,9 @@ export async function createWorkspaceService({ dataDir, initialRoot }) {
   }
   async function save(name, content, revision) {
     contentString(content);
+    return saveWithLock(await target(root, name), () => saveRevision(name, content, revision));
+  }
+  async function saveRevision(name, content, revision) {
     const previous = await readDocument(root, name);
     if (revision !== previous.revision) fail(409, '文件已发生变化，请先保留草稿并重新读取');
     const nextRevision = hash(content);
@@ -249,6 +297,7 @@ export async function createWorkspaceService({ dataDir, initialRoot }) {
   async function ownedEntry(name) {
     const p = await target(root, name);
     const st = await fs.stat(p);
+    if (root === shallowRoot && st.isDirectory()) fail(403, '请在独立工作区中管理文件夹');
     if (!st.isDirectory() && !(st.isFile() && md.test(name)))
       fail(403, '只能管理 Markdown 文档和文稿文件夹');
     return { p, dir: st.isDirectory() };
@@ -291,9 +340,18 @@ export async function createWorkspaceService({ dataDir, initialRoot }) {
     const expectedRoot = url.searchParams.get('root');
     if (expectedRoot !== null && expectedRoot !== root) fail(409, '工作区已切换，请重新打开文档');
     const name = req.method === 'GET' ? url.searchParams.get('path') : body?.path;
+    if (root === shallowRoot) {
+      for (const value of [name, body.newPath]) {
+        if (typeof value !== 'string') continue;
+        const localAsset = route === 'GET /api/asset' && /^assets\/[^/]+$/.test(value);
+        if (value.includes('/') && !localAsset) fail(403, '此窗口仅打开当前目录的文稿');
+      }
+      if (route === 'POST /api/entry' && body.type === 'folder')
+        fail(403, '请在独立工作区中管理文件夹');
+    }
     switch (route) {
       case 'GET /api/workspace':
-        return json(res, await workspaceView());
+        return json(res, await workspaceView(url.searchParams.get('startup') === '1'));
       case 'POST /api/workspace':
         await openRoot(body.root);
         return json(res, await workspaceView());

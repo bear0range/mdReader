@@ -2,22 +2,51 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, FormEvent, ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+const macKeyboard = /Mac|iPad|iPhone/.test(navigator.platform);
+
+export function shortcutText(keys: string) {
+  return keys.replaceAll('Mod', macKeyboard ? '⌘' : 'Ctrl').replaceAll('Escape', 'Esc');
+}
+
+export function shortcutHint(name: string, keys: string) {
+  return {
+    title: name + ' (' + keys.split(' ').map(shortcutText).join(' / ') + ')',
+    'aria-keyshortcuts': keys.replaceAll('Mod', macKeyboard ? 'Meta' : 'Control'),
+  };
+}
+
 export function IconButton({
   label,
+  shortcut,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
-  return (
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+  shortcut?: string;
+  children: ReactNode;
+}) {
+  const hint = shortcut
+    ? shortcutHint(props.title ?? label, shortcut)
+    : { title: props.title ?? label };
+  const button = (
     <button
       type="button"
       {...props}
       className={['icon-button', props.className].filter(Boolean).join(' ')}
       aria-label={label}
-      title={props.title ?? label}
+      {...hint}
     >
       {children}
     </button>
   );
+  if (props.disabled && shortcut) {
+    return (
+      <span className="disabled-shortcut" title={hint.title}>
+        {button}
+      </span>
+    );
+  }
+  return button;
 }
 export function Brand() {
   return (
@@ -90,7 +119,7 @@ export function Modal({
       <div ref={holder} role="dialog" aria-modal="true" aria-labelledby={id} className="modal">
         <header>
           <h2 id={id}>{title}</h2>
-          <IconButton label="关闭对话框" onClick={onClose}>
+          <IconButton label="关闭对话框" shortcut="Escape" onClick={onClose}>
             <X />
           </IconButton>
         </header>
@@ -201,7 +230,13 @@ export function ActionDialog({
           </p>
         )}
         <footer>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn"
+            {...shortcutHint('取消', 'Escape')}
+            onClick={onClose}
+            disabled={busy}
+          >
             取消
           </button>
           <button

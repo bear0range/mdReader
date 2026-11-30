@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
+import { testExplorerOpen } from './desktop-open-browser.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'moye-acceptance-'));
 const evidence = resolve('test-results');
@@ -93,9 +94,28 @@ try {
   const formatting = page.getByRole('toolbar', { name: '文档排版' });
   const bold = formatting.getByRole('button', { name: '粗体', exact: true });
   const italic = formatting.getByRole('button', { name: '斜体', exact: true });
+  const undo = formatting.getByRole('button', { name: '撤销', exact: true });
+  const redo = formatting.getByRole('button', { name: '重做', exact: true });
+  const ordered = formatting.getByRole('button', { name: '有序列表', exact: true });
+  const bullet = formatting.getByRole('button', { name: '无序列表', exact: true });
   const editor = page.locator('.ProseMirror');
   await editor.click();
+  assert.ok(await undo.isDisabled());
+  assert.ok(await redo.isDisabled());
+  assert.match(await ordered.getAttribute('title'), /Ctrl\+Shift\+7/);
   await page.keyboard.insertText('第一段落');
+  await undo.click();
+  assert.ok(await undo.isDisabled());
+  assert.ok(await redo.isEnabled());
+  await page.keyboard.press('Control+y');
+  assert.ok(await redo.isDisabled());
+  await page.keyboard.press('Control+Shift+7');
+  assert.equal(await ordered.getAttribute('aria-pressed'), 'true');
+  await bullet.click();
+  assert.equal(await ordered.getAttribute('aria-pressed'), 'false');
+  assert.equal(await bullet.getAttribute('aria-pressed'), 'true');
+  await bullet.click();
+  assert.equal(await editor.locator('ol, ul').count(), 0);
   await page.keyboard.press('Enter');
   await page.keyboard.insertText('第二段落');
   await bold.click();
@@ -207,6 +227,7 @@ try {
   await page.getByText('磁盘版本冲突', { exact: true }).first().waitFor();
   assert.equal(await readFile(join(root, '验收.md'), 'utf8'), '外部修改');
   assert.deepEqual(errors, []);
+  await testExplorerOpen(browser, dir);
   console.log(
     'PASS real-browser workspace → create → save → reopen → custom Skill → selected rewrite/diff/apply → whole-document diff/discard → DOCX/PDF/HTML → focus → draft recovery → external conflict. Model endpoint is a protocol fixture. Screenshots: test-results/',
   );

@@ -29,7 +29,7 @@ internal static class Setup {
             }
         }
     }
-    private static void Install(string root,string previousRoot,bool integrated,bool desktop,string expected,InstallIntegration shell) {
+    private static bool Install(string root,string previousRoot,bool integrated,bool desktop,string expected,InstallIntegration shell,bool interactive) {
         var state=InstallFiles.State(root);
         if(state!=null)InstallMaintenance.Normalize(state);
         CheckReserved(root,state);
@@ -47,8 +47,13 @@ internal static class Setup {
             Version incoming=InstallFiles.VersionOf(app);
             if(expected!=null) {
                 if(incoming.ToString()!=expected)throw new InvalidDataException("安装包版本与签名清单不一致。");
-                if(previous!=null&&InstallFiles.VersionOf(InstallFiles.VersionPath(root,previous))>=incoming)return;
+                if(previous!=null&&InstallFiles.VersionOf(InstallFiles.VersionPath(root,previous))>=incoming)return false;
             }
+            if(previousRoot!=null&&!InstallFiles.Same(root,previousRoot)) {
+                var prior=InstallFiles.State(previousRoot);
+                if(prior!=null&&prior.defaultPromptShown)state.defaultPromptShown=true;
+            }
+            bool offer=interactive&&integrated&&!state.defaultPromptShown;
             using(var tx=new InstallTransaction()) {
                 foreach(string name in InstallMaintenance.Entries) {
                     string dest=Path.Combine(root,name);
@@ -68,6 +73,7 @@ internal static class Setup {
                     shell.Write(root,previousRoot,incoming.ToString(),desktop,tx);
                 }
                 state.integrated=integrated;state.desktop=desktop;
+                if(offer)state.defaultPromptShown=true;
                 state.versions.Add(id);
                 state.catalogs[id]=InstallFiles.Hash(Path.Combine(app,InstallFiles.Inventory));
                 InstallMaintenance.WriteState(root,state,tx,app);
@@ -76,6 +82,7 @@ internal static class Setup {
                 tx.Publish(next,Path.Combine(root,"current.txt"),Path.Combine(app,".previous-current"));
                 tx.Commit();activated=true;
             }
+            return offer;
         } finally {
             if(File.Exists(zip))File.Delete(zip);
             if(!activated&&Directory.Exists(app)) {
@@ -91,6 +98,7 @@ internal static class Setup {
         AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);
         AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
         bool quiet=args.Contains("--quiet");
+        bool offerDefault=false;
         try {
             string file=Path.GetFileName(Self), containing=Path.GetDirectoryName(Self);
             bool uninstall=InstallFiles.Same(file,"Uninstall.exe")||args.Contains("--uninstall");
@@ -134,10 +142,12 @@ internal static class Setup {
                             if(integrated)previous=shell.PreviousRoot();
                             if(previous!=null&&!InstallFiles.Same(previous,root))integrated=false;
                         }
-                        Install(root,previous,integrated,withDesktop,expected,shell);
+                        offerDefault=Install(root,previous,integrated,withDesktop,expected,shell,!quiet&&!repair&&expected==null);
                     }
                 } finally {mutex.ReleaseMutex();}
             }
+            if(integrated||uninstall)shell.NotifyAssociations();
+            if(offerDefault)shell.OfferDefault();
             if(!quiet&&!uninstall&&MessageBox.Show("安装完成，立即打开墨页？","墨页",MessageBoxButtons.YesNo,
                 MessageBoxIcon.Information)==DialogResult.Yes)Process.Start(Path.Combine(root,"Moye.exe"));
             if(!quiet&&uninstall)MessageBox.Show("已卸载墨页。文稿与用户数据已保留。","墨页");

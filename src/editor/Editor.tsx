@@ -1,5 +1,9 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { EditorState } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
+import { DocumentHistory, type Cursor } from './document-history';
+import { editorShortcut } from './shortcuts';
+import { richListKind, type ListKind } from './lists';
+import { sourceListKind, sourceListPlan } from './source-lists';
 import { EditorView } from 'prosemirror-view';
 import { Slice } from 'prosemirror-model';
 import { SourceText } from './source';
@@ -35,13 +39,18 @@ export interface EditorHandle {
   getHTML(): Promise<string>;
   format(action: string): void;
 }
+export interface EditorFormatState extends FormatState {
+  listKind: ListKind | null;
+  canUndo: boolean;
+  canRedo: boolean;
+}
 export interface EditorProps {
   docKey: string;
   value: string;
   onChange(text: string): void;
   source: boolean;
   onSelection(text: string): void;
-  onFormatState?(state: FormatState): void;
+  onFormatState?(state: EditorFormatState): void;
   onImage(file: File): Promise<string>;
   onError(message: string): void;
 }
@@ -69,14 +78,97 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
   );
   const [sourceVisual, setSourceVisual] = useState({ row: 0, bold: false, italic: false });
   const pending = useRef<{ doc: string; row: number; marks: Set<MarkAction> } | null>(null);
-  const sourceOverride = useRef<string | null>(null);
-  const lastFormat = useRef<FormatState | null>(null);
+  const lastFormat = useRef<EditorFormatState | null>(null);
+  const histories = useRef(new Map<string, DocumentHistory>());
+  const journal = useRef<DocumentHistory | null>(null);
   const previousSource = useRef(props.source);
-  function notifyFormat(state: FormatState) {
-    if (lastFormat.current?.bold === state.bold && lastFormat.current.italic === state.italic)
+  const sourceCaret = useRef<Cursor>({ source: true, anchor: 0, head: 0 });
+  const lastSourceGroup = useRef('');
+  const nextInput = useRef<{ before: Cursor; group: string } | null>(null);
+  const ime = useRef(''),
+    tick = useRef(0),
+    pendingSelection = useRef<Cursor | null>(null);
+  const actions = useRef<(action: string) => void>(() => {});
+  const toolbarChange = useRef(false);
+  function readSourceCaret(field: HTMLTextAreaElement): Cursor {
+    return {
+      source: true,
+      anchor: field.selectionDirection === 'backward' ? field.selectionEnd : field.selectionStart,
+      head: field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd,
+    };
+  }
+  function richCursor(state: EditorState): Cursor {
+    return { source: false, anchor: state.selection.anchor, head: state.selection.head };
+  }
+  function notifyFormat(marks: FormatState, listKind: ListKind | null) {
+    const state = {
+      ...marks,
+      listKind,
+      canUndo: journal.current?.canUndo ?? false,
+      canRedo: journal.current?.canRedo ?? false,
+    };
+    const last = lastFormat.current;
+    if (
+      last &&
+      last.bold === state.bold &&
+      last.italic === state.italic &&
+      last.listKind === state.listKind &&
+      last.canUndo === state.canUndo &&
+      last.canRedo === state.canRedo
+    )
       return;
     lastFormat.current = state;
     current.current.onFormatState?.(state);
+  }
+  function updateRichToolbar(state: EditorState) {
+    notifyFormat(richFormatState(state), richListKind(state));
+  }
+  function changeSource(raw: string, before: Cursor, after: Cursor, group = '') {
+    lastSourceGroup.current = group;
+    journal.current?.record(raw, before, after, group);
+    sourceCaret.current = after;
+    current.current.onChange(raw);
+  }
+  function restoreSourceCaret(field: HTMLTextAreaElement, cursor: Cursor) {
+    if (!cursor.source) return;
+    field.setSelectionRange(
+      Math.min(cursor.anchor, cursor.head),
+      Math.max(cursor.anchor, cursor.head),
+      cursor.head < cursor.anchor ? 'backward' : 'forward',
+    );
+    sourceCaret.current = readSourceCaret(field);
+  }
+  function historyAction(back: boolean) {
+    const step = journal.current?.move(back);
+    if (!step) return;
+    pending.current = null;
+    nextInput.current = null;
+    if (current.current.source && textarea.current) {
+      const field = textarea.current;
+      field.focus();
+      field.value = new SourceText(step.raw).display;
+      restoreSourceCaret(field, step.cursor);
+      pendingSelection.current = step.cursor;
+    } else if (editor.current) {
+      const view = editor.current,
+        parsed = readMarkdown(step.raw);
+      const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, parsed.doc.content);
+      if (!step.cursor.source) {
+        const max = tr.doc.content.size;
+        tr.setSelection(
+          TextSelection.between(
+            tr.doc.resolve(Math.min(max, step.cursor.anchor)),
+            tr.doc.resolve(Math.min(max, step.cursor.head)),
+          ),
+        );
+      }
+      view.updateState(view.state.apply(tr));
+      saved.current = { ...parsed, doc: view.state.doc };
+      view.focus();
+      updateRichToolbar(view.state);
+    }
+    current.current.onSelection('');
+    current.current.onChange(step.raw);
   }
   function refreshSource() {
     const field = textarea.current;
@@ -106,30 +198,19 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         ? last
         : { row, ...lineState },
     );
-    notifyFormat(state);
+    sourceCaret.current = readSourceCaret(field);
+    notifyFormat(state, sourceListKind(lines, field.selectionStart, field.selectionEnd));
   }
-  function applySourcePlan(nextRaw: string, start: number, end: number) {
+  function applySourcePlan(nextRaw: string, start: number, end: number, group = '') {
     const field = textarea.current;
     if (!field) return;
-    const before = field.value,
-      after = new SourceText(nextRaw).display;
-    let prefix = 0,
-      suffix = 0;
-    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix])
-      prefix++;
-    while (
-      suffix < before.length - prefix &&
-      suffix < after.length - prefix &&
-      before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-    )
-      suffix++;
-    if (before !== after) {
-      sourceOverride.current = nextRaw;
-      field.setSelectionRange(prefix, before.length - suffix);
-      insertSource(after.slice(prefix, after.length - suffix));
-      sourceOverride.current = null;
-    }
-    field.setSelectionRange(start, end);
+    const before = readSourceCaret(field),
+      after = { source: true, anchor: start, head: end };
+    field.focus();
+    field.value = new SourceText(nextRaw).display;
+    restoreSourceCaret(field, after);
+    changeSource(nextRaw, before, after, group);
+    pendingSelection.current = after;
   }
   function applyPending() {
     const field = textarea.current,
@@ -147,7 +228,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         caret = plan.start;
       }
     }
-    applySourcePlan(raw, caret, caret);
+    applySourcePlan(raw, caret, caret, lastSourceGroup.current);
   }
   const rangeCache = useRef<{
     snapshot: Snapshot;
@@ -188,12 +269,11 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     if (!field || !sourceText) return;
     value = value.replace(/\r\n?/g, '\n');
     field.focus();
-    if (!document.execCommand('insertText', false, value)) {
-      field.setRangeText(value, field.selectionStart, field.selectionEnd, 'end');
-      current.current.onChange(
-        sourceOverride.current ?? sourceText.edit(field.value, field.selectionEnd),
-      );
-    }
+    const before = readSourceCaret(field);
+    field.setRangeText(value, field.selectionStart, field.selectionEnd, 'end');
+    const after = readSourceCaret(field);
+    changeSource(sourceText.edit(field.value, field.selectionEnd), before, after);
+    pendingSelection.current = after;
   }
   function insertRich(text: string) {
     const view = editor.current;
@@ -259,6 +339,18 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     }
   }
   useLayoutEffect(() => {
+    const key = props.docKey;
+    let history = histories.current.get(key);
+    if (!history || history.value !== current.current.value)
+      history = new DocumentHistory(current.current.value);
+    histories.current.delete(key);
+    histories.current.set(key, history);
+    if (histories.current.size > 12)
+      histories.current.delete(histories.current.keys().next().value!);
+    journal.current = history;
+    pendingSelection.current = null;
+    nextInput.current = null;
+    ime.current = '';
     const snapshot = readMarkdown(current.current.value);
     saved.current = snapshot;
     const state = EditorState.create({ schema, doc: snapshot.doc, plugins: plugins() });
@@ -274,14 +366,46 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         lang: 'zh-CN',
       },
       dispatchTransaction(tr) {
-        const next = view.state.apply(tr);
+        const oldState = view.state;
+        const next = oldState.apply(tr);
         view.updateState(next);
         if (tr.docChanged) {
           saved.current = writeMarkdown(saved.current!, next.doc);
+          const composition = tr.getMeta('composition');
+          const step = tr.steps.length === 1 ? tr.steps[0].toJSON() : null;
+          const inline =
+            step?.stepType === 'replace' &&
+            !step.slice?.openStart &&
+            !step.slice?.openEnd &&
+            (!step.slice?.content ||
+              step.slice.content.every((n: { type: string }) => n.type === 'text'));
+          const group =
+            toolbarChange.current || tr.getMeta('uiEvent')
+              ? ''
+              : composition != null
+                ? 'ime:rich:' + composition
+                : inline
+                  ? step.slice
+                    ? 'rich-insert'
+                    : 'rich-delete'
+                  : '';
+          journal.current?.record(
+            saved.current.source,
+            richCursor(oldState),
+            richCursor(next),
+            group,
+          );
           current.current.onChange(saved.current.source);
         }
         if (tr.selectionSet || tr.docChanged) current.current.onSelection(selected());
-        if (!current.current.source) notifyFormat(richFormatState(next));
+        if (!current.current.source) updateRichToolbar(next);
+      },
+      handleKeyDown(_view, event) {
+        const action = editorShortcut(event);
+        if (!action) return false;
+        event.preventDefault();
+        actions.current(action);
+        return true;
       },
       handlePaste(view, event) {
         const files = imageFiles(event.clipboardData?.files);
@@ -311,6 +435,13 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         return true;
       },
       handleDOMEvents: {
+        beforeinput(_view, event) {
+          const type = (event as InputEvent).inputType;
+          if (type !== 'historyUndo' && type !== 'historyRedo') return false;
+          event.preventDefault();
+          actions.current(type === 'historyUndo' ? 'undo' : 'redo');
+          return true;
+        },
         click(_view, event) {
           const target = event.target as HTMLElement;
           if (target.closest('a')) {
@@ -324,7 +455,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     editor.current = view;
     lastFormat.current = null;
     pending.current = null;
-    if (!current.current.source) notifyFormat(richFormatState(view.state));
+    if (!current.current.source) updateRichToolbar(view.state);
     previousSource.current = current.current.source;
     current.current.onSelection('');
     return () => {
@@ -338,6 +469,10 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
   useLayoutEffect(() => {
     const view = editor.current;
     if (!view || !saved.current) return;
+    if (journal.current && journal.current.value !== props.value) {
+      const cursor = props.source ? sourceCaret.current : richCursor(view.state);
+      journal.current.record(props.value, cursor, cursor);
+    }
     if (props.source && !previousSource.current) {
       const { from, to } = view.state.selection;
       const range = selectionRange(saved.current, from, to);
@@ -349,12 +484,15 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
     }
     previousSource.current = props.source;
     if (props.source) {
+      if (pendingSelection.current && textarea.current)
+        restoreSourceCaret(textarea.current, pendingSelection.current);
+      pendingSelection.current = null;
       refreshSource();
       return;
     }
     pending.current = null;
     if (props.value === saved.current.source) {
-      notifyFormat(richFormatState(view.state));
+      updateRichToolbar(view.state);
       return;
     }
     const parsed = readMarkdown(props.value);
@@ -366,11 +504,34 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       ),
     );
     saved.current = { ...parsed, doc: view.state.doc };
-    notifyFormat(richFormatState(view.state));
+    updateRichToolbar(view.state);
     current.current.onSelection('');
   }, [props.value, props.source, props.docKey]);
 
+  useLayoutEffect(() => {
+    const field = textarea.current;
+    if (!props.source || !field) return;
+    const before = (event: InputEvent) => {
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        event.preventDefault();
+        actions.current(event.inputType === 'historyUndo' ? 'undo' : 'redo');
+        return;
+      }
+      const group =
+        ime.current ||
+        (['insertText', 'deleteContentBackward', 'deleteContentForward'].includes(event.inputType)
+          ? 'source:' + event.inputType
+          : '');
+      nextInput.current = { before: readSourceCaret(field), group };
+    };
+    field.addEventListener('beforeinput', before);
+    return () => field.removeEventListener('beforeinput', before);
+  }, [props.source, props.docKey]);
   function format(action: string) {
+    if (action === 'undo' || action === 'redo') {
+      historyAction(action === 'undo');
+      return;
+    }
     if (action === 'link') {
       setLink({ label: selected(), url: '', doc: current.current.docKey });
       return;
@@ -400,12 +561,12 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
         field.focus();
         return;
       }
-      if (action === 'undo' || action === 'redo') {
-        textarea.current?.focus();
-        document.execCommand(action);
-      } else if (isBlockAction(action) && textarea.current) {
+      if (isBlockAction(action) && textarea.current) {
         const field = textarea.current;
-        const plan = sourceBlockPlan(lines, field.selectionStart, field.selectionEnd, action);
+        const plan =
+          action === 'bullet' || action === 'ordered'
+            ? sourceListPlan(lines, field.selectionStart, field.selectionEnd, action)
+            : sourceBlockPlan(lines, field.selectionStart, field.selectionEnd, action);
         applySourcePlan(plan.raw, plan.start, plan.end);
         field.focus();
       } else if (action === 'table') insertSource('\n\n' + sampleTable + '\n\n');
@@ -417,9 +578,15 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
       insertRich(sampleTable);
       return;
     }
-    commands[action]?.(view.state, view.dispatch, view);
+    toolbarChange.current = true;
+    try {
+      commands[action]?.(view.state, view.dispatch, view);
+    } finally {
+      toolbarChange.current = false;
+    }
     view.focus();
   }
+  actions.current = format;
   useImperativeHandle(ref, () => ({
     getSelection: selected,
     getSelectionRange: getRange,
@@ -488,9 +655,15 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
             value={sourceText?.display ?? ''}
             spellCheck={false}
             onChange={(e) => {
-              props.onChange(
-                sourceOverride.current ?? sourceText!.edit(e.target.value, e.target.selectionEnd),
+              const field = e.target,
+                input = nextInput.current;
+              changeSource(
+                sourceText!.edit(field.value, field.selectionEnd),
+                input?.before ?? sourceCaret.current,
+                readSourceCaret(field),
+                input?.group ?? ime.current,
               );
+              nextInput.current = null;
               if (!(e.nativeEvent as InputEvent).isComposing && pending.current)
                 requestAnimationFrame(applyPending);
             }}
@@ -498,19 +671,21 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
               props.onSelection(selected());
               refreshSource();
             }}
+            onCompositionStart={() => {
+              ime.current = 'ime:source:' + ++tick.current;
+            }}
             onCompositionEnd={() => {
+              const id = ime.current;
+              queueMicrotask(() => {
+                if (ime.current === id) ime.current = '';
+              });
               if (pending.current) requestAnimationFrame(applyPending);
             }}
             onKeyDown={(e) => {
-              if (
-                (e.ctrlKey || e.metaKey) &&
-                !e.altKey &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                ['b', 'i'].includes(e.key.toLowerCase())
-              ) {
+              const action = editorShortcut(e.nativeEvent);
+              if (action) {
                 e.preventDefault();
-                format(e.key.toLowerCase() === 'b' ? 'bold' : 'italic');
+                format(action);
               }
             }}
             onPaste={(e) => {

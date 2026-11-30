@@ -317,3 +317,14 @@
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent, #397b89) 45%, transparent);
 }
+
+/* Keep native bullets, growing ordinal labels and checkboxes in the marker
+   column. The text-block indicator gets its own space inside the list item. */
+.moye-editor li > .md-item-body {
+  padding-inline-start: 0.95rem;
+}
+.moye-editor li > .md-item-body :is(p, h1, h2, h3, h4, h5, h6)::before,
+.moye-editor li .md-line-anchor::before,
+.moye-editor li .md-break-mark::before {
+  left: -0.64rem;
+}
