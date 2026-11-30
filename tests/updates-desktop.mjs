@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {execFile, spawn} from 'node:child_process';
+import {generateKeyPairSync} from 'node:crypto';
+import {once} from 'node:events';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {createInterface} from 'node:readline';
+import {pathToFileURL} from 'node:url';
+import {promisify} from 'node:util';
+
+const exec = promisify(execFile);
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const installer = path.resolve(process.argv[2] || 'release/Moye-1.0.0-win-x64-Setup.exe');
+const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'moye-desktop-'));
+const root = path.join(temp, 'app');
+const data = path.join(temp, '独立文稿');
+const active = async () => (await fs.readFile(path.join(root, 'current.txt'), 'utf8')).trim().split(/\r?\n/)[0];
+const env = {...process.env, MOYE_DATA_DIR: data, MOYE_INSTALL_ROOT: root, MOYE_PORT: '0'};
+const verify = () => exec(path.join(root, 'Moye.exe'), ['--verify'], {env, windowsHide: true, timeout: 60000});
+let service;
+try {
+  await fs.mkdir(data);
+  await fs.writeFile(path.join(data, 'draft.md'), '# 需要保留的内容');
+  await exec(installer, ['--root', root, '--quiet', '--no-shortcut'], {windowsHide: true, timeout: 180000});
+  await verify();
+  if (process.argv.includes('--window')) {
+    const result = await exec('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      'tests/updates-window.ps1', '-InstallRoot', root, '-DataDir', data], {env, windowsHide: true, timeout: 100000});
+    console.log(result.stdout.trim());
+  }
+  const original = await active();
+  const app = path.join(root, 'versions', original);
+  const metadata = path.join(app, 'version.json');
+  const version = JSON.parse(await fs.readFile(metadata, 'utf8')).version;
+  const feed = path.join(temp, 'release.json');
+  const pem = path.join(temp, 'test-private.pem');
+  const keys = generateKeyPairSync('ed25519');
+  await fs.writeFile(pem, keys.privateKey.export({format: 'pem', type: 'pkcs8'}), {mode: 0o600});
+  await exec(process.execPath, ['scripts/release-manifest.mjs', version, installer, pathToFileURL(installer).href, pem, feed]);
+  await fs.unlink(pem);
+  // Seed a trusted, offline QA channel in this test installation only.
+  await fs.writeFile(metadata, JSON.stringify({version: '0.0.0', feed: pathToFileURL(feed).href,
+    publicKey: keys.publicKey.export({format: 'pem', type: 'spki'})}));
+  service = spawn(path.join(app, 'node.exe'), ['server.mjs'], {cwd: app,
+    env: {...env, MOYE_RELEASE_FILE: metadata}, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit']});
+  const reader = createInterface({input: service.stdout});
+  const line = await Promise.race([once(reader, 'line'), once(service, 'exit').then(() => {throw new Error('Service stopped before startup');})]);
+  const {url} = JSON.parse(line[0]);
+  for (const [format, magic] of [['pdf', '%PDF-'], ['docx', 'PK']]) {
+    const response = await fetch(url + '/api/export', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format, name: '发行验收', html: '<h1>发行验收</h1><p>本机导出测试。</p>'})});
+    assert.equal(response.status, 200, await (response.ok ? Promise.resolve(format) : response.text()));
+    const output = Buffer.from(await response.arrayBuffer());
+    assert.equal(output.subarray(0, magic.length).toString(), magic);
+    assert.ok(output.length > 1024);
+    if (format === 'pdf') {
+      assert.match(output.subarray(-150).toString(), /%%EOF/);
+      assert.match(output.toString('latin1'), /\/Type\s*\/Page\b/);
+    }
+    console.log('PASS installed ' + format.toUpperCase() + ' export, ' + output.length + ' bytes');
+  }
+  const started = Date.now();
+  let state;
+  do {
+    const response = await fetch(url + '/api/updates');
+    assert.equal(response.status, 200);
+    state = await response.json();
+    if (state.state === 'error') throw new Error(state.message);
+    if (state.state !== 'ready') await pause(500);
+  } while (state.state !== 'ready' && Date.now() - started < 180000);
+  assert.equal(state.state, 'ready');
+  const closed = once(service, 'exit');
+  service.kill();
+  await closed;
+  service = undefined;
+  const next = await active();
+  assert.notEqual(next, original);
+  const newApp = path.join(root, 'versions', next);
+  assert.equal(JSON.parse(await fs.readFile(path.join(newApp, 'version.json'), 'utf8')).version, version);
+  await verify();
+  // Simulate disk damage in the temporary installation, then start the native launcher again.
+  await fs.writeFile(path.join(newApp, 'server.mjs'), "throw new Error('startup failure QA');");
+  await verify();
+  assert.equal(await active(), original);
+  assert.equal(await fs.readFile(path.join(data, 'draft.md'), 'utf8'), '# 需要保留的内容');
+  console.log('PASS native install, localhost editor startup, signed automatic update, upgraded startup, launch fallback, retained user data');
+} finally {
+  if (service && service.exitCode === null) {
+    const closed = once(service, 'exit');
+    service.kill();
+    await closed;
+  }
+  await fs.rm(temp, {recursive: true, force: true, maxRetries: 6, retryDelay: 300});
+}

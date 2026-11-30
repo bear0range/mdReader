@@ -23,13 +23,18 @@ function Fixture() {
 }
 createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement(Fixture)))`
 const server = await createServer({
-  configFile: false, logLevel: 'warn', optimizeDeps: { entries: ['src/editor/Editor.tsx'] }, server: { host: '127.0.0.1', port: 0, hmr:false },
+  configFile: false, logLevel: 'warn', optimizeDeps: { entries: ['src/editor/Editor.tsx'] }, server: { host: '127.0.0.1', port: 0, hmr:false, watch:null },
   plugins: [react(), {
     name:'editor-test-page',
     resolveId(id) { if (id === '/editor-fixture.jsx') return '\0editor-fixture.jsx' },
     load(id) { if (id === '\0editor-fixture.jsx') return entry },
     configureServer(s) {
       s.middlewares.use((req,res,next) => {
+        if (req.url?.startsWith('/api/asset?')) {
+          res.setHeader('Content-Type','image/png')
+          res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9gAAAABJRU5ErkJggg==','base64'))
+          return
+        }
         if (req.url !== '/editor-test') return next()
         res.setHeader('Content-Type','text/html; charset=utf-8')
         s.transformIndexHtml('/editor-test','<!doctype html><html><body><main id="root"></main><script type="module" src="/editor-fixture.jsx"></script></body></html>')
@@ -87,6 +92,9 @@ try {
   await page.locator('#mode').click()
   const field = page.getByRole('textbox',{name:'Markdown 源码'})
   assert.match(await field.inputValue(),/^# 标题输入/)
+  await field.fill('# 源码模式导出\n\n```mermaid\nflowchart TD\n  X-->Y\n```')
+  await page.locator('#html').click()
+  await page.waitForFunction(()=>document.querySelector('#html').textContent.includes('源码模式导出') && document.querySelector('#html').textContent.includes('data:image/png;base64,'))
   await field.fill('## 改稿\n\n文本')
   await page.locator('#mode').click()
   await rich.getByRole('heading',{name:'改稿'}).waitFor()
@@ -107,6 +115,7 @@ try {
   assert.deepEqual(errors,[])
   console.log('Editor browser checks passed: rich rendering, task toggle, KaTeX, Mermaid, repeated selection, Chinese IME composition, undo/redo, source sync, image paste, export HTML.')
 } finally {
+  await server.waitForRequestsIdle()
   await browser?.close()
   await server.close()
 }

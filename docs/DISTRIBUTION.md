@@ -1,0 +1,51 @@
+# Windows 发行与更新
+
+## 安装与启动
+
+Windows 10/11 x64 用户运行 `release/Moye-1.0.0-win-x64-Setup.exe`，完成后选择立即打开，或从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
+
+程序安装在 `%LOCALAPPDATA%\Programs\Moye`，数据默认位于 `%LOCALAPPDATA%\MoyeEditor`。工作区可以是用户选择的其他目录。开始菜单快捷方式指向安装目录内的 `Moye.exe`。启动器选择空闲的本机端口，在浏览器应用窗口内显示编辑器。关闭窗口会停止本机服务。
+
+卸载时先关闭墨页，删除安装目录和开始菜单中的「墨页」快捷方式。保留数据目录可以在下次安装后继续使用。诊断日志保存在数据目录内的 `desktop.log`。
+
+## 生成安装包
+
+先安装锁定依赖、构建前端并运行 `node scripts/bundle.mjs`。将 Windows x64 的 Pandoc 和其版权文件解压到 `.tools/pandoc/`，然后运行以下命令。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
+```
+
+打包脚本使用系统自带的 .NET Framework C# 编译器、PATH 中的 x64 Node 运行时、`dist/`、`.tools/build/server.mjs` 和 `.tools/pandoc/pandoc.exe`。可用 `-PandocPath`、`-ServerBundle` 指定其他输入。产物及 SHA-256 在生成结束时输出。首次安装包由分发者通过其可信渠道交付，本项目生成的 PE 没有 Windows Authenticode 代码签名。
+
+## 发行渠道
+
+本机发行命令 `scripts/release-local.ps1` 首次执行时在被 Git 忽略的 `.tools/release-signing/` 创建 Ed25519 密钥，限制目录访问权为当前 Windows 账户，将公钥与本机 `release/channel/release.json` 的绝对文件 URI 编入安装包，并生成对应签名清单。再次执行时复用同一密钥。使用 `-Version 1.0.1` 发行下一版后，已安装的本机应用可以自动获取它。保留发布目录路径并单独备份私钥。把这个安装包复制到其他机器运行时，该本机路径仅在目标机器有相同文件时可用。
+
+跨机器发行可以向 `release-local.ps1` 传入 `-Feed` 与 `-PublicKeyFile`，然后在受控环境签名并上传至自己的发布服务。项目未配置公开发布服务器。若独立生成发布密钥，在安全目录执行以下命令。每次发布均需递增三段式版本号，并为下一版本继续配置渠道。
+
+```powershell
+openssl genpkey -algorithm ED25519 -out publisher-private.pem
+openssl pkey -in publisher-private.pem -pubout -out publisher-public.pem
+```
+
+在项目目录执行以下示例，示例域名和密钥路径应替换为实际值。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Version 1.1.0 -Feed https://updates.example.org/moye/release.json -PublicKeyFile D:\keys\publisher-public.pem
+node scripts/release-manifest.mjs 1.1.0 release/Moye-1.1.0-win-x64-Setup.exe https://updates.example.org/moye/Moye-1.1.0-win-x64-Setup.exe D:\keys\publisher-private.pem release/release.json
+```
+
+先发布不可变的版本安装文件，再替换清单。内网离线渠道也可使用绝对 `file:///D:/...` 本机 URI。HTTPS 渠道仅接受 HTTPS 下载地址。应用在启动后三秒及之后每 24 小时检查一次，也支持从「设置 → 应用更新」手动检查。后台验证清单签名、版本、大小和 SHA-256 后才运行安装器。新版本完整解压后，安装器以原子替换切换 `current.txt`。旧会话可以继续写作，重新打开后进入新版。若新版服务未能启动或首页探测失败，启动器会尝试上一版并恢复版本指针。历次安装程序目录保存在 `versions/`，可在关闭应用时清理 `current.txt` 所列两项以外的旧版本目录。
+
+启动器设置 `MOYE_RELEASE_FILE`、`MOYE_INSTALL_ROOT`、`MOYE_DIST`、`MOYE_PANDOC`、`MOYE_DATA_DIR`、`MOYE_PORT`。发布公钥和清单地址只能通过受信任的本机发行配置提供。当前用户可以通过 `MOYE_DATA_DIR` 覆盖数据的位置。
+
+## 验证
+
+```powershell
+node --test tests/updates.test.mjs
+node tests/updates-desktop.mjs release/Moye-1.0.0-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.0.0-win-x64-Setup.exe --window
+```
+
+第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
