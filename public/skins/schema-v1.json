@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "墨页皮肤 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "author", "category", "colors", "font", "motion"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" },
+    "name": { "$ref": "#/$defs/label" },
+    "author": { "$ref": "#/$defs/label" },
+    "category": { "enum": ["经典", "二次元", "游戏", "风景", "自定义"] },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/$defs/palette" },
+        "dark": { "$ref": "#/$defs/palette" }
+      }
+    },
+    "font": { "enum": ["sans", "serif", "mono"] },
+    "motion": { "enum": ["none", "drift", "twinkle", "rain", "pulse"] },
+    "details": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "controls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shape": { "enum": ["square", "soft", "pill"] },
+            "press": { "enum": ["none", "lift", "sink", "ring", "spring"] },
+            "typing": { "enum": ["none", "ink", "spark", "pixel", "petal"] },
+            "tools": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "bold",
+                  "italic",
+                  "quote",
+                  "bullet",
+                  "ordered",
+                  "code",
+                  "table",
+                  "undo",
+                  "redo"
+                ]
+              },
+              "additionalProperties": { "$ref": "#/$defs/tool" }
+            }
+          }
+        },
+        "page": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "heading": { "enum": ["plain", "rule", "underline"] },
+            "quote": { "enum": ["bar", "frame", "tint"] },
+            "texture": { "enum": ["plain", "grain", "grid", "ruled"] },
+            "caret": { "enum": ["accent", "decoration"] },
+            "selection": { "enum": ["accent", "decoration"] }
+          }
+        }
+      }
+    },
+    "art": {
+      "type": "string",
+      "description": "可选静态封面，PNG、JPEG 或 WebP 的 base64 data URL。图像文件最大 1 MiB，宽与高各不超过 4096 像素。",
+      "maxLength": 1398127,
+      "pattern": "^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "tone"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^(?!\\s)(?!.*\\s$)[^<>\\u0000-\\u001F\\u007F]+$"
+        },
+        "tone": { "enum": ["accent", "decoration", "ink"] }
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "color": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paper", "side", "ink", "muted", "accent", "decoration"],
+      "properties": {
+        "paper": { "$ref": "#/$defs/color" },
+        "side": { "$ref": "#/$defs/color" },
+        "ink": { "$ref": "#/$defs/color" },
+        "muted": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" },
+        "decoration": { "$ref": "#/$defs/color" }
+      }
+    }
+  }
+}

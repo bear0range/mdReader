@@ -1,0 +1,604 @@
+/* Public palette tokens feed the existing UI's semantic roles in either light mode. */
+:root[data-skin][data-theme] {
+  --paper: var(--skin-paper);
+  --side: var(--skin-side);
+  --ink: var(--skin-ink);
+  --text: var(--skin-ink);
+  --muted: var(--skin-muted);
+  --accent: var(--skin-accent);
+  --soft: color-mix(in srgb, var(--paper) 50%, var(--side));
+  --hover: color-mix(in srgb, var(--skin-ink) 8%, var(--side));
+  --current: color-mix(in srgb, var(--accent) 13%, var(--side));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --rule: color-mix(in srgb, var(--ink) 24%, var(--paper));
+  --accent-pale: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  --solid: var(--ink);
+  --reverse: var(--paper);
+}
+:root[data-skin-font='serif'] .moye-editor {
+  font-family: 'STZhongsong', 'Songti SC', 'SimSun', Georgia, serif;
+}
+:root[data-skin-font='mono'] .moye-editor {
+  font-family:
+    Consolas, 'Sarasa Mono SC', 'Microsoft YaHei UI', monospace; /* taste-skill-ignore: author-selected typewriter skin */
+}
+:root[data-skin-art='true'] .sidebar::before {
+  content: '';
+  order: 1;
+  flex: 0 0 clamp(65px, 12vh, 116px);
+  margin: 10px 14px 14px;
+  background: var(--skin-art) center / cover no-repeat;
+  border-radius: 4px;
+}
+.sidebar > .sidebar-foot {
+  order: 2;
+}
+.paper-area:has(> .skin-backdrop) {
+  position: relative;
+  isolation: isolate;
+}
+.skin-backdrop {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(35%, 240px);
+  aspect-ratio: 1.65;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.skin-watermark,
+.skin-motes {
+  position: absolute;
+  inset: 0;
+}
+.skin-watermark {
+  background: var(--skin-art, none) center / cover no-repeat;
+  opacity: 0.105;
+  mask-image: radial-gradient( /* taste-skill-ignore: neutral image mask */
+    ellipse at 100% 100%,
+    #000 20%,
+    transparent 75%
+  );
+}
+.skin-motes {
+  display: none;
+  color: var(--skin-decoration);
+}
+:root:is(
+    [data-skin-motion='drift'],
+    [data-skin-motion='rain'],
+    [data-skin-motion='twinkle'],
+    [data-skin-motion='pulse']
+  )
+  .skin-motes {
+  display: block;
+}
+.skin-motes i {
+  position: absolute;
+  left: 63%;
+  top: 55%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  animation: skin-drift 10s ease-in-out infinite alternate;
+}
+.skin-motes i:nth-child(2) {
+  left: 42%;
+  top: 75%;
+  animation-delay: -5s;
+}
+.skin-motes i:nth-child(3) {
+  left: 91%;
+  top: 24%;
+  animation-delay: -2s;
+}
+.skin-motes i:nth-child(4) {
+  left: 73%;
+  top: 88%;
+  animation-delay: -7s;
+}
+.skin-motes i:nth-child(5) {
+  left: 52%;
+  top: 36%;
+  animation-delay: -3s;
+}
+.skin-motes i:nth-child(6) {
+  left: 85%;
+  top: 51%;
+  animation-delay: -9s;
+}
+.skin-motes i:nth-child(7) {
+  left: 32%;
+  top: 86%;
+  animation-delay: -6s;
+}
+:root[data-skin-motion='twinkle'] .skin-motes i {
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation-name: skin-twinkle;
+  animation-duration: 5s;
+}
+:root[data-skin-motion='rain'] .skin-motes i {
+  width: 1px;
+  height: 11px;
+  border-radius: 0;
+  animation-name: skin-rain;
+  animation-duration: 3.9s;
+  animation-direction: normal;
+}
+:root[data-skin-motion='pulse'] .skin-motes i {
+  width: 11px;
+  height: 11px;
+  border: 1px solid currentColor;
+  background: transparent;
+  animation-name: skin-pulse;
+  animation-duration: 6s;
+  animation-direction: normal;
+}
+@keyframes skin-drift {
+  from {
+    transform: translate(0, 7px);
+    opacity: 0.14;
+  }
+  to {
+    transform: translate(-12px, -9px);
+    opacity: 0.45;
+  }
+}
+@keyframes skin-twinkle {
+  from {
+    opacity: 0.07;
+  }
+  to {
+    opacity: 0.53;
+  }
+}
+@keyframes skin-rain {
+  0% {
+    transform: translate(5px, -20px) rotate(14deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate(-7px, 30px) rotate(14deg);
+    opacity: 0;
+  }
+}
+@keyframes skin-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 0.38;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@media (max-height: 560px) {
+  :root[data-skin-art='true'] .sidebar::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .skin-motes {
+    display: none !important;
+  }
+  .skin-motes i {
+    animation: none;
+  }
+}
+@media print {
+  .skin-backdrop {
+    display: none;
+  }
+}
+
+/* A quiet shelf lets each jacket supply its own colour and illustration. */
+.modal:has(.skin-gallery-root) {
+  width: min(100%, 950px);
+  max-height: min(90dvh, 770px);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 15px;
+}
+.modal:has(.skin-gallery-root) > header {
+  flex: none;
+  margin-bottom: 16px;
+}
+.skin-gallery-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.skin-gallery-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.7fr);
+  gap: 24px;
+  min-height: 0;
+}
+.skin-current {
+  min-width: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.skin-cover {
+  aspect-ratio: 1.75;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--cover-paper);
+}
+.skin-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.skin-type-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: var(--cover-paper);
+  color: var(--cover-ink);
+}
+.skin-type-cover span {
+  align-self: center;
+  margin: auto;
+  font:
+    550 clamp(22px, 3.5vw, 50px) / 1 'STZhongsong',
+    'SimSun',
+    serif;
+}
+.skin-type-cover i {
+  width: 12%;
+  background: var(--cover-accent);
+}
+.skin-type-cover i:last-child {
+  width: 17%;
+  background: var(--cover-detail);
+}
+.skin-jacket {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.skin-jacket > .skin-cover {
+  aspect-ratio: 1.2;
+}
+.skin-jacket-label {
+  --cover-ink: var(--skin-ink);
+  --cover-paper: var(--skin-paper);
+  color: var(--cover-ink);
+  background-color: var(--cover-paper);
+  padding: 16px 18px 15px;
+}
+.skin-current-label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+}
+.skin-jacket h3 {
+  margin: 9px 0 4px;
+  font:
+    600 25px/1.35 'STZhongsong',
+    'SimSun',
+    Georgia,
+    serif;
+}
+.skin-jacket p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.skin-palette {
+  display: flex;
+  margin-top: 18px;
+  width: fit-content;
+  border: 1px solid color-mix(in srgb, var(--cover-ink) 13%, transparent);
+}
+.skin-palette i {
+  width: 17px;
+  height: 7px;
+}
+.skin-motion-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 1px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.skin-motion-row small {
+  margin-left: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.skin-switch {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  width: 34px;
+  min-height: 20px;
+  border-radius: 20px;
+  background: var(--muted);
+  color: var(--paper);
+}
+.skin-switch i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.skin-switch[aria-checked='true'] {
+  justify-content: flex-end;
+  background: var(--ink);
+}
+.skin-current-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: 10px;
+}
+.skin-current-actions .btn,
+.skin-file-tools .btn {
+  display: inline-flex;
+  align-items: center;
+}
+.skin-confirm {
+  font-size: 13px;
+}
+.skin-confirm p {
+  margin: 9px 0;
+}
+.skin-confirm button + button {
+  margin-left: 5px;
+}
+.skin-shelf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.skin-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 11px;
+  padding: 0 0 9px;
+}
+.skin-filter button {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 4px 11px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.skin-filter button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.skin-filter button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--current);
+  font-weight: 650;
+}
+.skin-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  height: min(52vh, 460px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  padding: 4px 5px 4px 3px;
+}
+.skin-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px 10px;
+}
+.skin-tile {
+  text-align: left;
+  min-width: 0;
+  padding: 0;
+  align-self: start;
+  border-radius: 4px;
+}
+.skin-tile .skin-cover {
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+.skin-tile[aria-pressed='true'] .skin-cover {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.skin-tile:hover .skin-tile-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.skin-tile-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.skin-tile[aria-pressed='true'] .skin-tile-name {
+  font-weight: 650;
+}
+.skin-empty {
+  color: var(--muted);
+  padding: 18px 0;
+  font-size: 14px;
+}
+.skin-file-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 13px;
+}
+.skin-file-tools > div,
+.skin-file-tools nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.skin-file-tools span,
+.skin-file-tools a {
+  color: var(--muted);
+  font-size: 12px;
+}
+.skin-file-tools a:hover {
+  color: var(--ink);
+}
+.skin-file-tools a {
+  text-underline-offset: 3px;
+}
+.skin-feedback {
+  flex: none;
+  padding: 9px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.skin-feedback[role='alert'] {
+  color: var(--negative);
+}
+.skin-feedback button {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .skin-gallery-body {
+    gap: 14px;
+    grid-template-columns: minmax(154px, 0.65fr) minmax(0, 1.35fr);
+  }
+  .skin-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .skin-filter {
+    gap: 2px;
+  }
+  .skin-filter button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 560px) {
+  .modal:has(.skin-gallery-root) {
+    padding: 15px 14px 12px;
+    max-height: 94dvh;
+  }
+  .modal:has(.skin-gallery-root) > header {
+    margin-bottom: 8px;
+  }
+  .skin-gallery-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .skin-current {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    flex: none;
+    overflow: visible;
+  }
+  .skin-jacket {
+    display: flex;
+    align-items: stretch;
+    border: 0;
+    grid-row: 1 / 3;
+  }
+  .skin-jacket > .skin-cover {
+    align-self: center;
+    width: 60px;
+    height: 70px;
+    flex: none;
+    border-radius: 4px;
+  }
+  .skin-jacket-label {
+    background: var(--paper);
+    color: var(--ink);
+    align-self: center;
+    padding: 2px 7px;
+  }
+  .skin-current-label {
+    font-size: 11px;
+  }
+  .skin-jacket h3 {
+    font-size: 17px;
+    margin: 2px 0;
+  }
+  .skin-jacket p {
+    font-size: 11px;
+  }
+  .skin-palette {
+    display: none;
+  }
+  .skin-motion-row {
+    padding: 1px;
+    border: 0;
+    font-size: 12px;
+  }
+  .skin-motion-row small {
+    display: none;
+  }
+  .skin-current-actions {
+    justify-content: flex-end;
+    margin: 0;
+  }
+  .skin-current-actions .btn {
+    padding: 3px 7px;
+    font-size: 12px;
+    min-height: 29px;
+  }
+  .skin-confirm {
+    grid-column: 1 / -1;
+  }
+  .skin-filter {
+    margin: 0 0 5px;
+    padding-bottom: 4px;
+  }
+  .skin-scroll {
+    height: min(47vh, 420px);
+  }
+  .skin-tiles {
+    gap: 10px 8px;
+  }
+  .skin-file-tools {
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+@media (max-height: 470px) {
+  .modal:has(.skin-gallery-root) {
+    display: block;
+    overflow-y: auto;
+  }
+  .skin-gallery-body {
+    min-height: 210px;
+  }
+  .skin-scroll {
+    height: 230px;
+  }
+}

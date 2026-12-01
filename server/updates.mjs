@@ -157,12 +157,7 @@ export function createUpdateService({
     const download = result.bind(manifest);
     const offline = channel === 'github' && source.channel === 'file';
     if (!newer(manifest.version, release.version))
-      return state(
-        'current',
-        offline
-          ? '本机签名发布目录中没有更新。配置 GitHub 令牌可检查在线版本。'
-          : '当前已是最新版本。',
-      );
+      return state('current', offline ? '本机签名发布目录中没有更新。' : '当前已是最新版本。');
     if (!manual) {
       const rejected = await fs
         .readFile(path.join(installRoot, 'rejected-version.txt'), 'utf8')

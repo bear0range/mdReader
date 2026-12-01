@@ -1,0 +1,73 @@
+.skin-typing-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.skin-typing-fx {
+  position: absolute;
+  display: block;
+  width: 5px;
+  height: 5px;
+  color: var(--skin-accent);
+  background: currentColor;
+  animation: skin-type-rise 350ms ease-out both;
+}
+.skin-typing-fx[data-effect='ink'] {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  box-shadow: 4px -3px 0 -1px var(--skin-decoration);
+}
+.skin-typing-fx[data-effect='spark'] {
+  width: 11px;
+  height: 11px;
+  background: var(--skin-decoration);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.skin-typing-fx[data-effect='pixel'] {
+  width: 3px;
+  height: 3px;
+  box-shadow:
+    4px -4px 0 var(--skin-decoration),
+    8px 0 0 var(--skin-accent);
+  animation-timing-function: steps(5, end);
+}
+.skin-typing-fx[data-effect='petal'] {
+  width: 8px;
+  height: 5px;
+  border-radius: 75% 5% 65% 20%;
+  background: var(--skin-decoration);
+  box-shadow: 5px 3px 0 -1px var(--skin-accent);
+  animation-name: skin-type-petal;
+}
+@keyframes skin-type-rise {
+  0% {
+    opacity: 0.9;
+    transform: translate(3px, -1px) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -13px) scale(0.48);
+  }
+}
+@keyframes skin-type-petal {
+  0% {
+    opacity: 0.9;
+    transform: translate(3px, -2px) rotate(15deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -13px) rotate(-40deg);
+  }
+}
+:root:not([data-skin-animate='true']) .skin-typing-layer {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce), print {
+  .skin-typing-layer {
+    display: none;
+  }
+}

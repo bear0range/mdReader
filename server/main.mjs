@@ -9,6 +9,7 @@ import { createWorkspaceService } from './workspace.mjs';
 import { desktopInbox } from './desktop-open.mjs';
 import { createAIService } from './ai.mjs';
 import { createUpdateService } from './updates.mjs';
+import { maxSkinUploadBytes, skinLibrary } from './skins.mjs';
 import { makeExport } from './export.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,9 @@ const types = {
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.json': 'application/json',
 };
 let prefs = {},
@@ -76,15 +80,16 @@ try {
     }
   }
 }
-async function readBody(req) {
+async function readBody(req, maxBytes = 32 * 1024 * 1024) {
   if (['GET', 'HEAD'].includes(req.method)) return {};
   if (!/^application\/json\b/i.test(req.headers['content-type'] || ''))
     fail(415, '需要 application/json');
   const chunks = [];
   let length = 0;
+  if (Number(req.headers['content-length']) > maxBytes) fail(413, '内容过大');
   for await (const part of req) {
     length += part.length;
-    if (length > 32 * 1024 * 1024) fail(413, '内容过大');
+    if (length > maxBytes) fail(413, '内容过大');
     chunks.push(part);
   }
   if (!length) return {};
@@ -120,6 +125,10 @@ const server = http.createServer(async (req, res) => {
         ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])
       )
         fail(403, '请求来源未获允许');
+      if (url.pathname === '/api/skins') {
+        const body = await readBody(req, maxSkinUploadBytes);
+        return json(res, skinLibrary(baseProfile || dataDir, req.method, body));
+      }
       const body = await readBody(req);
       if (inbox && url.pathname === '/api/desktop/open-requests') {
         if (req.method === 'GET') return json(res, { requests: await inbox.list() });

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "my-river-studio",
+  "name": "河畔书房",
+  "author": "墨页示例",
+  "category": "自定义",
+  "colors": {
+    "light": {
+      "paper": "#FAFBF6",
+      "side": "#E8EEE6",
+      "ink": "#243A32",
+      "muted": "#506258",
+      "accent": "#23634E",
+      "decoration": "#719A81"
+    },
+    "dark": {
+      "paper": "#172821",
+      "side": "#102019",
+      "ink": "#E8F3E9",
+      "muted": "#ADBFAD",
+      "accent": "#9BD3B6",
+      "decoration": "#729A7F"
+    }
+  },
+  "font": "serif",
+  "motion": "drift",
+  "details": {
+    "controls": {
+      "shape": "soft",
+      "press": "lift",
+      "typing": "ink",
+      "tools": {
+        "bold": { "label": "浓墨", "tone": "accent" },
+        "quote": { "label": "河畔摘记", "tone": "decoration" }
+      }
+    },
+    "page": {
+      "heading": "underline",
+      "quote": "bar",
+      "texture": "ruled",
+      "caret": "accent",
+      "selection": "decoration"
+    }
+  }
+}

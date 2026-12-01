@@ -20,6 +20,7 @@ import {
   Monitor,
   PanelLeftOpen,
   PanelRight,
+  Palette,
   Quote,
   Redo2,
   Save,
@@ -49,10 +50,14 @@ import type { FileData } from './app/api';
 import { useWorkspace } from './app/useWorkspace';
 import { UpdateProvider } from './updates/UpdateProvider';
 import UpdateNotice from './updates/UpdateNotice';
+import { SkinProvider, SkinBackdrop, useAppearance } from './skins/appearance';
+import type { SkinTool } from './skins/types';
+import TypingFeedback from './skins/TypingFeedback';
 import './app/workspace.css';
 
 const Assistant = lazy(() => import('./assistant/Assistant'));
 const Updates = lazy(() => import('./updates/Updates'));
+const SkinGallery = lazy(() => import('./skins/SkinGallery'));
 type Theme = 'light' | 'dark' | 'system';
 type Dialog = {
   type:
@@ -62,6 +67,7 @@ type Dialog = {
     | 'delete'
     | 'workspace'
     | 'settings'
+    | 'skins'
     | 'history'
     | 'copy'
     | 'reload';
@@ -86,12 +92,23 @@ const fmtActions = [
 export default function App() {
   return (
     <UpdateProvider>
-      <WorkspaceApp />
+      <SkinProvider>
+        <WorkspaceApp />
+      </SkinProvider>
     </UpdateProvider>
   );
 }
 
 function WorkspaceApp() {
+  const { active: skin } = useAppearance();
+  function toolStyle(key: SkinTool, title: string) {
+    const tool = skin.details?.controls?.tools?.[key];
+    return {
+      'data-skin-tool': key,
+      'data-skin-tone': tool?.tone,
+      title: tool ? title + ' · ' + tool.label : title,
+    };
+  }
   const [notice, setNotice] = useState('');
   const w = useWorkspace(setNotice),
     space = w.workspace,
@@ -314,9 +331,17 @@ function WorkspaceApp() {
   function formDialog() {
     if (!dialog) return null;
     const { type, path = '' } = dialog;
+    if (type === 'skins')
+      return (
+        <Modal key="skins" title="皮肤" onClose={() => showDialog('settings')}>
+          <Suspense fallback={<p role="status">正在打开皮肤库…</p>}>
+            <SkinGallery />
+          </Suspense>
+        </Modal>
+      );
     if (type === 'settings')
       return (
-        <Modal title="设置" onClose={closeDialog}>
+        <Modal key="settings" title="设置" onClose={closeDialog}>
           <section className="setting-section">
             <h3>外观</h3>
             <div className="theme-choices">
@@ -333,6 +358,15 @@ function WorkspaceApp() {
                 </button>
               ))}
             </div>
+            <button
+              className="skin-entry"
+              aria-label="打开皮肤库"
+              onClick={() => showDialog('skins')}
+            >
+              <Palette size={17} aria-hidden="true" />
+              <span>皮肤库</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
           </section>
           <section className="setting-section">
             <h3>应用更新</h3>
@@ -668,11 +702,12 @@ function WorkspaceApp() {
                       key={key}
                       label={title}
                       shortcut={editorShortcuts[key]}
-                      title={
+                      {...toolStyle(
+                        key,
                         key === 'bold' || key === 'italic'
                           ? `${title}（选中文字或光标所在行）`
-                          : title
-                      }
+                          : title,
+                      )}
                       data-format={key}
                       aria-pressed={pressedFormat(key)}
                       disabled={!available}
@@ -685,6 +720,7 @@ function WorkspaceApp() {
                   <i />
                   <IconButton
                     label="撤销"
+                    {...toolStyle('undo', '撤销')}
                     shortcut={editorShortcuts.undo}
                     disabled={!available || !formatState.canUndo}
                     onMouseDown={(e) => e.preventDefault()}
@@ -694,6 +730,7 @@ function WorkspaceApp() {
                   </IconButton>
                   <IconButton
                     label="重做"
+                    {...toolStyle('redo', '重做')}
                     shortcut={
                       editorShortcuts.redo + (shortcutText('Mod') === 'Ctrl' ? ' Mod+Y' : '')
                     }
@@ -737,6 +774,8 @@ function WorkspaceApp() {
                     </button>
                   </div>
                 )}
+                <SkinBackdrop />
+                <TypingFeedback />
                 <section
                   className={'canvas ' + (source ? 'source-mode' : '')}
                   aria-label={source ? 'Markdown 源码' : '文档编辑区'}

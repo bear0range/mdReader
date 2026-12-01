@@ -987,6 +987,22 @@ button:not(:disabled) {
   display: flex;
   gap: 5px;
 }
+.skin-entry {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 10px 0;
+  color: var(--ink);
+  text-align: start;
+}
+.skin-entry:hover {
+  color: var(--accent);
+}
+.skin-entry svg:last-child {
+  margin-inline-start: auto;
+}
 .theme-choices button {
   display: flex;
   align-items: center;

@@ -10,6 +10,7 @@ const run = promisify(execFile);
 export const githubFeed = 'github://bear0range/mdReader';
 const repo = 'bear0range/mdReader';
 const api = 'https://api.github.com/repos/' + repo + '/releases/';
+const publicReleases = 'https://github.com/' + repo + '/releases/';
 const assetHosts = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',
@@ -124,17 +125,17 @@ async function httpError(response, github) {
         (response.headers.get('x-ratelimit-remaining') === '0' ||
           response.headers.has('retry-after')))
     )
-      throw problem('rate_limited', 'GitHub 请求额度暂时受限，请稍后重试。');
+      throw problem('rate_limited', 'GitHub 请求额度暂时受限，请稍后重试或配置只读令牌。');
     if (status === 401) throw problem('auth_invalid', 'GitHub 拒绝了访问令牌，请检查是否已过期。');
     if (status === 403)
       throw problem(
         'access_denied',
-        'GitHub 拒绝访问，请确认令牌具有该私有仓库的 Contents 读取权限。',
+        'GitHub 拒绝访问，可使用具备 bear0range/mdReader 内容读取权限的令牌重试。',
       );
     if (status === 404)
       throw problem(
         'release_not_found',
-        'GitHub 未找到可读的发布资源，请检查仓库权限和已发布的稳定版。',
+        'GitHub 未找到可读的稳定版本。若仓库访问受限，请配置该仓库的只读令牌。',
       );
   }
   throw problem('network', '发布服务器响应 HTTP ' + status + '，请稍后重试。');
@@ -143,12 +144,16 @@ async function httpError(response, github) {
 async function githubAsset(request, asset, token) {
   // Build API URLs from validated numeric IDs, never from metadata URLs.
   const timeout = asset.name === 'release.json' ? 60000 : 30 * 60 * 1000;
-  let response = await get(
+  const response = await get(
     request,
     api + 'assets/' + asset.id,
     githubHeaders(token, 'application/octet-stream'),
     timeout,
   );
+  return githubAssetBody(request, response, timeout);
+}
+
+async function githubAssetBody(request, response, timeout) {
   for (
     let redirects = 0;
     redirects < 4 && [301, 302, 303, 307, 308].includes(response.status);
@@ -176,9 +181,46 @@ async function githubAsset(request, asset, token) {
 function githubHeaders(token, accept) {
   return {
     Accept: accept,
-    Authorization: 'Bearer ' + token,
+    ...(token ? { Authorization: 'Bearer ' + token } : {}),
     'User-Agent': 'Moye-Desktop-Updater',
     'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+function canTryPublicDownload(token, error) {
+  return !token && ['rate_limited', 'network'].includes(error.updateCode);
+}
+
+async function publicAsset(request, url, timeout) {
+  return githubAssetBody(request, await get(request, url, {}, timeout), timeout);
+}
+
+// Public downloads on github.com are independent of the anonymous REST rate limit.
+// Capture the stable tag before reading the manifest so a concurrent release cannot
+// change which installer a user downloads after confirming the update.
+async function publicDownloadRelease(request) {
+  const latest = publicReleases + 'latest/download/release.json';
+  const result = await get(request, latest);
+  if (![301, 302, 303, 307, 308].includes(result.status)) {
+    if (result.status !== 200) await httpError(result, true);
+    await result.body?.cancel();
+    throw problem('channel', 'GitHub 公开发布未返回稳定版本标签。');
+  }
+  const location = URL.parse(result.headers.get('location') ?? '', latest);
+  await result.body?.cancel();
+  const tag = location?.pathname.split('/').at(-2);
+  const directory = publicReleases + 'download/' + tag + '/';
+  if (!/^v\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(tag) || location?.href !== directory + 'release.json')
+    throw problem('channel', 'GitHub 公开发布指向了无效的稳定版本地址。');
+  const envelope = await decodeJSON(await publicAsset(request, location.href, 60000), 16384);
+  return {
+    envelope,
+    bind(manifest) {
+      const url = directory + 'Moye-' + manifest.version + '-win-x64-Setup.exe';
+      if (tag !== 'v' + manifest.version || url !== manifest.url)
+        throw problem('integrity', '签名清单与 GitHub 公开发布标签或安装包不匹配。');
+      return async () => limited(await publicAsset(request, url, 30 * 60 * 1000), manifest.size);
+    },
   };
 }
 
@@ -224,7 +266,14 @@ async function githubRelease(token, request) {
       const installer = assetNamed(release, name);
       if (installer.size !== manifest.size)
         throw problem('integrity', 'GitHub 安装包大小与签名清单不一致。');
-      return async () => limited(await githubAsset(request, installer, token), manifest.size);
+      return async () => {
+        try {
+          return limited(await githubAsset(request, installer, token), manifest.size);
+        } catch (error) {
+          if (!canTryPublicDownload(token, error)) throw error;
+          return limited(await publicAsset(request, downloadURL, 30 * 60 * 1000), manifest.size);
+        }
+      };
     },
   };
 }
@@ -245,23 +294,31 @@ function webURL(raw) {
 export async function selectReleaseSource(release, token, request) {
   let feed = release.feed;
   const channel = releaseChannel(feed);
-  if (channel === 'github' && token)
-    return { channel, discover: () => githubRelease(token, request) };
   if (channel === 'github') {
-    if (release.offlineFeed) {
-      feed = release.offlineFeed;
+    // Existing release machines can check a signed local build while disconnected.
+    // A normal installation reads the same GitHub assets with or without a token.
+    let local = false;
+    if (!token && release.offlineFeed) {
+      const path = filePath(release.offlineFeed);
       try {
-        await fs.access(filePath(feed));
+        local = (await fs.stat(path)).isFile();
       } catch (error) {
-        if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
-        feed = null;
+        if (!['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM'].includes(error.code)) throw error;
       }
-    } else feed = null;
-    if (!feed)
-      throw problem(
-        'auth_required',
-        '请配置具备该私有仓库 Contents 读取权限的 GitHub 令牌，以检查在线更新。',
-      );
+    }
+    if (!local)
+      return {
+        channel,
+        async discover() {
+          try {
+            return await githubRelease(token, request);
+          } catch (error) {
+            if (!canTryPublicDownload(token, error)) throw error;
+            return publicDownloadRelease(request);
+          }
+        },
+      };
+    feed = release.offlineFeed;
   }
   const file = releaseChannel(feed) === 'file';
   async function stream(raw, timeout) {

@@ -22,6 +22,7 @@ const accessErrors = new Set([
   'auth_invalid',
   'access_denied',
   'release_not_found',
+  'rate_limited',
 ]);
 
 function Credentials({ status, busy }: { status: ReleaseStatus; busy: boolean }) {
@@ -70,7 +71,7 @@ function Credentials({ status, busy }: { status: ReleaseStatus; busy: boolean })
         <ChevronRight className="details-chevron" size={14} />
       </summary>
       <p>
-        私有仓库需要仅对 bear0range/mdReader 开放 Contents
+        公开版本可以直接检查。遇到访问限制时，可填写仅对 bear0range/mdReader 开放 Contents
         读取权限的令牌。此处输入的令牌仅供本次运行使用。
       </p>
       <form onSubmit={save} autoComplete="off">
@@ -162,7 +163,7 @@ export default function Updates({ focusOnOpen }: { focusOnOpen?: boolean }) {
       )}
       {status?.channel === 'github' && status.activeChannel === 'file' && (
         <p className="dialog-note">
-          本次检查使用离线发布目录。配置只读令牌后可检查 GitHub 上的版本。
+          本机保留了签名发布目录，此次从该目录检查。其他电脑默认从 GitHub 检查公开版本。
         </p>
       )}
       {error && (

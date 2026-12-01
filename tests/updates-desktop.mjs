@@ -118,6 +118,25 @@ try {
     }),
   ]);
   const { url } = JSON.parse(line[0]);
+  const [major, minor] = version.split('.').map(Number);
+  if (major > 1 || (major === 1 && minor >= 4)) {
+    const schema = await (await fetch(url + '/skins/schema-v1.json')).json();
+    assert.equal(schema.properties.schemaVersion.const, 1);
+    const example = await (await fetch(url + '/skins/example.moye-skin.json')).json();
+    const imported = await fetch(url + '/api/skins', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(example),
+    });
+    assert.ok(imported.ok);
+    assert.equal((await imported.json()).selected, example.id);
+    const { builtInSkins } = await import('../src/skins/catalog.ts');
+    for (const skin of builtInSkins) {
+      const image = await fetch(url + skin.art);
+      assert.equal(image.status, 200);
+      assert.match(image.headers.get('content-type'), /^image\//);
+      assert.ok((await image.arrayBuffer()).byteLength > 0);
+    }
+    console.log('PASS installed skin store, author template, schema and all 20 offline covers');
+  }
   for (const [format, magic] of [
     ['pdf', '%PDF-'],
     ['docx', 'PK'],

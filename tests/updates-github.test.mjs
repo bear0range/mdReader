@@ -115,7 +115,48 @@ async function fixture(t, options = {}) {
   };
 }
 
-test('private stable discovery requires authorization; signed bytes, progress and restart status arrive over SSE', async (t) => {
+test('public stable release is checked and installed without an authorization header', async (t) => {
+  const f = await fixture(t);
+  const { body } = await f.check();
+  assert.equal(body.state, 'available');
+  assert.equal(body.activeChannel, 'github');
+  assert.equal(body.authenticated, false);
+  assert.equal((await f.install()).body.state, 'ready');
+  assert.deepEqual(f.installed, [f.exe]);
+  assert.deepEqual(
+    f.requests.map((r) => r.url),
+    [repo + 'latest', repo + 'assets/21', cdn + 'manifest', repo + 'assets/22', cdn + 'installer'],
+  );
+  assert.ok(f.requests.every((r) => !('Authorization' in r.headers)));
+});
+
+test('anonymous REST throttling falls back to the tagged public download and rejects unrelated redirects', async (t) => {
+  const f = await fixture(t);
+  const latest = 'https://github.com/bear0range/mdReader/releases/latest/download/release.json';
+  const manifest = web.slice(0, web.lastIndexOf('/') + 1) + 'release.json';
+  f.routes.set(repo + 'latest', () => new Response('', { status: 429 }));
+  f.routes.set(latest, () => Response.redirect('https://example.invalid/v1.4.0/release.json', 302));
+  assert.equal((await f.check()).body.errorCode, 'channel');
+  assert.ok(!f.requests.some((r) => r.url.includes('example.invalid')));
+  f.routes.set(latest, () => Response.redirect(manifest, 302));
+  f.routes.set(manifest, () => Response.redirect(cdn + 'manifest', 302));
+  f.routes.set(web, () => Response.redirect(cdn + 'installer', 302));
+  assert.equal((await f.check()).body.state, 'available');
+  assert.equal((await f.install()).body.state, 'ready');
+  assert.deepEqual(f.installed, [f.exe]);
+  assert.ok(f.requests.every((r) => !('Authorization' in r.headers)));
+});
+
+test('a rate-limited installer request can use its exact signed public URL after discovery', async (t) => {
+  const f = await fixture(t);
+  assert.equal((await f.check()).body.state, 'available');
+  f.routes.set(repo + 'assets/22', () => new Response('', { status: 429 }));
+  f.routes.set(web, () => Response.redirect(cdn + 'installer', 302));
+  assert.equal((await f.install()).body.state, 'ready');
+  assert.deepEqual(f.installed, [f.exe]);
+});
+
+test('private release can be retried with a token; signed bytes, progress and restart status arrive over SSE', async (t) => {
   const f = await fixture(t);
   const events = [];
   const res = Object.assign(new EventEmitter(), {
@@ -130,8 +171,12 @@ test('private stable discovery requires authorization; signed bytes, progress an
   });
   await f.service.handle({ method: 'GET' }, res, new URL('http://localhost/api/updates/events'));
   assert.equal(events[0].state, 'idle');
-  assert.equal((await f.check()).body.errorCode, 'auth_required');
-  assert.equal(f.requests.length, 0);
+  const latest = f.routes.get(repo + 'latest');
+  f.routes.set(repo + 'latest', () => new Response('', { status: 404 }));
+  assert.equal((await f.check()).body.errorCode, 'release_not_found');
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.requests[0].headers.Authorization, undefined);
+  f.routes.set(repo + 'latest', latest);
   const secret = 'fixture-token-not-real';
   const auth = await f.token(secret);
   assert.equal(auth.body.tokenSource, 'session');
@@ -146,7 +191,7 @@ test('private stable discovery requires authorization; signed bytes, progress an
   assert.equal(one.body.state, 'ready');
   assert.deepEqual(two, one);
   assert.deepEqual(f.installed, [f.exe]);
-  for (const { url, headers } of f.requests) {
+  for (const { url, headers } of f.requests.slice(1)) {
     assert.equal(headers.Authorization, url.startsWith(repo) ? 'Bearer ' + secret : undefined);
     if (!url.startsWith(repo)) assert.deepEqual(headers, {});
   }
@@ -172,6 +217,7 @@ test('when token is omitted an available signed offline channel works; a configu
   const offline = await f.check();
   assert.equal(offline.body.state, 'available');
   assert.equal(offline.body.activeChannel, 'file');
+  assert.equal(f.requests.length, 0);
   f.env.GH_TOKEN = 'environment-fixture';
   f.routes.set(repo + 'latest', () => new Response('', { status: 404 }));
   await f.token('temporary-fixture');

@@ -21,6 +21,8 @@
 |POST /asset|path 为文稿路径、name、data 为 Base64|相对当前文稿的 url|
 |GET /asset|path 为工作区相对图片路径|图像二进制|
 |GET /preferences、PUT /preferences|写时为 key、value|键值映射或 ok|
+|GET /skins、PATCH /skins|读取皮肤库，或修改 selected、motionEnabled|返回 selected、motionEnabled、custom|
+|POST /skins、DELETE /skins|导入完整 v1 皮肤包，或按 id 移除自定义皮肤|返回更新后的皮肤库。协议见[皮肤制作说明](SKINS.md)。|
 |POST /export|format = docx/pdf/html、name、html；可附 path、markdown|附件字节及 MIME|
 |GET /ai/settings|无|provider、endpoints、models、skills、hasKey|
 |PUT /ai/settings|provider=ollama/custom、endpoint、model、可选 key|配置摘要|

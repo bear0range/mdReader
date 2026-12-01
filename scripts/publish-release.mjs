@@ -61,7 +61,7 @@ function credential() {
     'protocol=https\nhost=github.com\npath=' + repo + '.git\nusername=bear0range\n\n',
   );
   const token = result.match(/^password=([^\r\n]+)$/m)?.[1];
-  if (!token) throw Error('当前账户没有可用于该私有仓库的 GitHub 发布授权。');
+  if (!token) throw Error('当前账户没有可用于该仓库的 GitHub 发布授权。');
   return token;
 }
 
@@ -125,13 +125,14 @@ async function main() {
   async function publisher() {
     const token = credential();
     const repository = await api(token, 'GET', '');
-    if (!repository.private || repository.full_name.toLowerCase() !== repo.toLowerCase())
-      throw Error('发布目标必须为指定的私有仓库。');
-    return token;
+    if (repository.full_name?.toLowerCase() !== repo.toLowerCase())
+      throw Error('GitHub 返回的仓库名称与指定的发布目标不符。');
+    if (typeof repository.private !== 'boolean') throw Error('GitHub 没有返回可确认的仓库信息。');
+    return { token, publicRelease: !repository.private };
   }
   if (args.includes('--preflight')) {
     await publisher();
-    console.log('Authenticated to the designated private repository.');
+    console.log('Authenticated to ' + repo + '.');
     return;
   }
   const key = await fs.readFile(publicKey);
@@ -159,7 +160,7 @@ async function main() {
     console.log('Verified signed release inputs for ' + tag);
     return;
   }
-  const token = await publisher();
+  const { token, publicRelease } = await publisher();
   if (!args.includes('--verify-only')) {
     const head = git(['rev-parse', 'HEAD']);
     if ((await api(token, 'GET', '/git/ref/heads/main')).object.sha !== head)
@@ -209,8 +210,12 @@ async function main() {
         json: { draft: false, make_latest: 'true' },
       });
   }
-  // Read latest through the very same authenticated API and CDN path as an installed client.
-  const source = await selectReleaseSource({ feed: githubFeed }, token, requestRelease);
+  // Public releases must also be downloadable on a clean installation, without credentials.
+  const source = await selectReleaseSource(
+    { feed: githubFeed },
+    publicRelease ? '' : token,
+    requestRelease,
+  );
   const remote = await source.discover();
   if (
     remote.envelope.payload !== envelope.payload ||
@@ -220,7 +225,9 @@ async function main() {
   if ((await hash(await remote.bind(manifest)())) !== digest)
     throw Error('下载复核的安装包摘要不一致。');
   console.log(
-    'Verified private GitHub release ' +
+    'Verified ' +
+      repo +
+      ' release ' +
       tag +
       ', installer bytes ' +
       manifest.size +

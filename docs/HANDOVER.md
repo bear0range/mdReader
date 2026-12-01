@@ -14,7 +14,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-model.ps
 
 ## GitHub 更新
 
-源码目标为 bear0range/mdReader 私有仓库。每个可验收的功能批次完成后，执行测试，检查要提交的路径，然后提交并推送。协作规则已记录在 AGENTS.md。可从 PowerShell 调用下列脚本完成本轮验证、提交和同步。
+源码与发行目标固定为 bear0range/mdReader，用户已授权直接发布后续版本。每个可验收的功能批次完成后，执行测试，检查要提交的路径，然后提交并推送。协作规则已记录在 AGENTS.md。可从 PowerShell 调用下列脚本完成本轮验证、提交和同步。
 
 ```powershell
 ./scripts/submit-update.ps1 -Message 'Improve workspace recovery' -Paths @('src/app/useWorkspace.ts', 'tests/e2e.mjs')
@@ -24,7 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-model.ps
 
 ## 发布和数据恢复
 
-1.3.0 起客户端订阅私有仓库最新稳定 Release。维护者先通过发行用例，再将源码推至 main，按 [Windows 发行步骤](DISTRIBUTION.md) 发布已签名的安装包与清单。令牌按用途分开配置，构建与发布产物都不包含发布授权。原本机签名清单继续为旧客户端提供升级。
+1.3.0 起支持私有仓库的稳定版，1.4.0 起也可匿名获取公开版本。维护者先通过发行用例，再将源码推至 main，按 [Windows 发行步骤](DISTRIBUTION.md) 发布已签名的安装包与清单。令牌按用途分开配置，构建与发布产物都不包含发布授权。原本机签名清单继续为旧客户端提供升级。
 
 保持工作区与程序安装目录独立，备份文稿、素材以及数据目录。默认数据目录为当前用户 LocalAppData 下的 MoyeEditor，可通过 MOYE_DATA_DIR 指定。需要手工撤销删除时，在工作区 .mdreader-trash/ 查找原路径元数据，先检查目的地同名文件，再将对应原件复制回来。历史恢复使用应用底部“历史版本”。新版本必须使用相同发布密钥和更高版本号；密钥丢失后应重新建立可信发行渠道。详见 [发行说明](DISTRIBUTION.md)。
 
