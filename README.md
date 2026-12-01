@@ -6,7 +6,7 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 
 ![墨页桌面工作台](docs/screenshots/workspace.png)
 
-双击 **release/Moye-1.4.0-win-x64-Setup.exe**，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+下载并双击 [Moye-1.5.0-win-x64-Setup.exe](https://github.com/bear0range/mdReader/releases/download/v1.5.0/Moye-1.5.0-win-x64-Setup.exe)，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
 
 需要修复时，运行安装目录中的 `Reinstall.exe`。需要卸载时，关闭墨页，在 Windows「控制面板 → 程序和功能」中选择「墨页」，也可运行安装目录中的 `Uninstall.exe`。卸载会保留文稿和工作区。
 
@@ -31,9 +31,9 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 
 ## 更换或制作皮肤
 
-![四类内置皮肤的全部封面](docs/screenshots/skin-catalog.jpg)
+![20 款视觉皮肤的工作台实景](docs/screenshots/scene-color.jpg)
 
-在「设置 → 外观 → 皮肤库」选择封面，即可更换整个工作台。经典、二次元、游戏和风景各有 5 套，都提供明亮和深色版本。每套有独立的工具按钮词条、按压与输入反馈，以及标题、引用、光标和纸面细节。皮肤库可试用按钮或关闭动效，应用也会遵循系统的减弱动态效果设置。
+打开文件栏底部的「皮肤馆」，选择「浅色实景」可比较 20 款皮肤的实际工作台。点击封面即可应用，切换后会保留阅读位置。经典、二次元、游戏和风景各有 5 套，都提供明亮和深色版本。每套有独立的工具按钮词条、按压与输入反馈，以及标题、引用、光标和纸面细节。皮肤库可试用按钮或关闭动效，应用也会遵循系统的减弱动态效果设置。
 
 从「导出皮肤」得到包含配色和封面的 `.moye-skin.json`，发送给其他用户后，对方点「导入皮肤」即可使用。作者也可以下载模板制作自己的皮肤。自定义皮肤保存在本机，工作区里的 Markdown 文件保持原样。[制作说明](docs/SKINS.md) · [示例文件](public/skins/example.moye-skin.json) · [JSON Schema](public/skins/schema-v1.json)
 
@@ -54,7 +54,7 @@ pnpm start
 pnpm run check
 node scripts/bundle.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
-node tests/updates-desktop.mjs release/Moye-1.4.0-win-x64-Setup.exe --window
+node tests/updates-desktop.mjs release/Moye-1.5.0-win-x64-Setup.exe --window
 ```
 
 check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。
