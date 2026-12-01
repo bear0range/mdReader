@@ -1,5 +1,18 @@
 # 墨页 Windows 验收
 
+## 1.6.0 写作助手模型选择
+
+|需求|实现|验证与结论|
+|---|---|---|
+|AI01 · S04 服务与模型选择|server/ai-providers.mjs、src/assistant/Assistant.tsx|真实 Edge 切换 OpenAI、Claude、Gemini、DeepSeek，保存后重开，操作过程无需填写地址。26 项目录用例验证模糊筛选、零匹配及保留选择。通过。|
+|AI01 · S08 连接与生成|server/ai.mjs、tests/ai.test.mjs、tests/e2e.mjs|7 项 AI 自动化测试覆盖旧配置、会话密钥隔离、固定地址、草稿读取、请求协议和错误。浏览器以协议测试服务走通生成、差异和采纳。本机真实 Qwen 在 Ollama 与自定义兼容 API 下均把指定英文句子中的 red 改为 blue。通过。|
+|AI01 公开服务目录|写作助手的草稿模型列表接口|通过墨页匿名读取 OpenRouter 公共目录，取得 472 个模型 ID，原有连接仍为 Ollama。数量随服务变化。通过。|
+|INFRA 发行|tests/updates-desktop.mjs、tests/desktop-reopen-upgrade.mjs|真实 Windows 临时安装成功，安装态读取目录、免地址保存、导出中文 PDF/DOCX、签名更新、启动回退、保留文稿、从 1.5.1 升级及窗口重开均通过。|
+
+发布源码独立检出并按锁文件离线安装依赖，完整 `pnpm run check` 通过，包括 41 项 Node 测试和浏览器套件。开发期间并行写入的皮肤素材曾导致主工作区图像解码检查失败。最终从 1.5.1 已提交的 4K 素材重新构建、验证全部 20 套皮肤，并使用该构建生成安装包。
+
+安装包 `Moye-1.6.0-win-x64-Setup.exe` 为 96,993,312 字节，SHA-256 为 `C5A53492357B557A490973A25633BCD795C8AA70A35AB8227A32D1029EC8D933`。云厂商的付费生成未使用真实帐号逐家测试。厂商协议由测试响应验证，真实推理使用本机模型。
+
 ## 1.5.0 视觉皮肤 Windows 发行
 
 `pnpm run check` 通过，覆盖 37 项 Node 测试、编辑与导出、20 款皮肤、灰度截图、三档窗口宽度和长文切换。逐款原图与评分见[视觉皮肤实屏评审](VISUAL_SKINS.md)。

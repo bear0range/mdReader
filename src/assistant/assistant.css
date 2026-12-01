@@ -56,6 +56,45 @@
   font: inherit;
   border: 1px solid var(--rule);
 }
+.ai-pane .ai-connection {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.ai-connection label {
+  margin: 0;
+  min-width: 0;
+}
+.ai-connection input,
+.ai-connection select {
+  font-weight: 400;
+}
+.ai-connection .ai-optional {
+  margin-inline-start: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.ai-connection small {
+  line-height: 1.5;
+  font-weight: 400;
+}
+.ai-discovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.ai-pane .ai-connection .ai-primary {
+  margin-top: 2px;
+}
+.ai-pane .ai-key-prompt {
+  display: block;
+  margin-top: 8px;
+  text-align: start;
+}
+.ai-scroll small {
+  overflow-wrap: anywhere;
+}
 .ai-pane textarea {
   resize: vertical;
   line-height: 1.6;

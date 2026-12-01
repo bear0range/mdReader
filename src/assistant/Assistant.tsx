@@ -13,12 +13,22 @@ import {
 } from 'lucide-react';
 import './assistant.css';
 
-type Provider = 'ollama' | 'custom';
+type Provider = {
+  id: string;
+  name: string;
+  endpoint: string;
+  models: string[];
+  editableEndpoint: boolean;
+  requiresKey: boolean;
+  supportsModelList: boolean;
+};
 type Skill = { id: string; name: string; prompt: string };
 type Settings = {
-  provider: Provider;
-  endpoints: Record<Provider, string>;
-  models: Record<Provider, string>;
+  provider: string;
+  providers: Provider[];
+  endpoints: Record<string, string>;
+  models: Record<string, string>;
+  keyedProviders: string[];
   hasKey: boolean;
   skills: Skill[];
 };
@@ -44,7 +54,7 @@ async function api<T>(
     signal,
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || '助手请求失败');
+  if (!res.ok) throw Object.assign(new Error(data.error || '助手请求失败'), { status: res.status });
   return data;
 }
 const intents = [
@@ -57,14 +67,269 @@ const intents = [
 ];
 const message = (e: unknown) => (e instanceof Error ? e.message : '操作失败');
 
+function ModelConnection({
+  config,
+  onSaved,
+}: {
+  config: Settings;
+  onSaved: (next: Settings) => void;
+}) {
+  const [providerId, setProviderId] = useState(config.provider);
+  const provider = config.providers.find((p) => p.id === providerId)!;
+  const [endpoint, setEndpoint] = useState(config.endpoints[providerId] ?? provider.endpoint);
+  const [model, setModel] = useState(config.models[providerId] || provider.models[0] || '');
+  const [manual, setManual] = useState(false);
+  const [key, setKey] = useState('');
+  const [fetched, setFetched] = useState<string[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [pending, setPending] = useState<'models' | 'save' | null>(null);
+  const [error, setError] = useState('');
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  const accountModels = fetched ?? [];
+  const accountIds = new Set(accountModels);
+  const presets = provider.models.filter((id) => !accountIds.has(id));
+  const hasChoices = presets.length > 0 || accountModels.length > 0;
+  const showSearch = accountModels.length + presets.length > 20;
+  const search = showSearch ? query.trim().toLowerCase() : '';
+  const matches = (id: string) => id.toLowerCase().includes(search);
+  const accountOptions = search ? accountModels.filter(matches) : accountModels;
+  const presetOptions = search ? presets.filter(matches) : presets;
+  const matchCount = accountOptions.length + presetOptions.length;
+  const keepSelection =
+    model && !manual && !accountOptions.includes(model) && !presetOptions.includes(model);
+  const sameEndpoint = !provider.editableEndpoint || endpoint === config.endpoints[providerId];
+  const hasKey = sameEndpoint && config.keyedProviders.includes(providerId);
+  const missingKey = provider.requiresKey && !key.trim() && !hasKey;
+  const canRead =
+    (!missingKey || providerId === 'openrouter') &&
+    (!provider.editableEndpoint || !!endpoint.trim());
+  const saving = pending === 'save';
+
+  function resetDiscovery() {
+    request.current?.abort();
+    setPending(null);
+    setFetched(null);
+    setQuery('');
+    setError('');
+  }
+
+  function choose(id: string) {
+    const next = config.providers.find((p) => p.id === id)!;
+    resetDiscovery();
+    setProviderId(id);
+    setEndpoint(config.endpoints[id] ?? next.endpoint);
+    setModel(config.models[id] || next.models[0] || '');
+    setManual(false);
+    setKey('');
+  }
+
+  async function connect(action: 'models' | 'save') {
+    request.current?.abort();
+    const ac = new AbortController();
+    request.current = ac;
+    setPending(action);
+    setError('');
+    const connection = {
+      provider: providerId,
+      ...(provider.editableEndpoint ? { endpoint: endpoint.trim() } : {}),
+      ...(key.trim() ? { key: key.trim() } : {}),
+    };
+    try {
+      if (action === 'models') {
+        const result = await api<{ models: string[] }>('models', 'POST', connection, ac.signal);
+        if (ac.signal.aborted) return;
+        setFetched(result.models);
+        setModel((current) => current || result.models[0] || '');
+      } else {
+        const next = await api<Settings>(
+          'settings',
+          'PUT',
+          { ...connection, model: model.trim() },
+          ac.signal,
+        );
+        if (!ac.signal.aborted) onSaved(next);
+      }
+    } catch (e) {
+      if (!ac.signal.aborted) setError(message(e));
+    } finally {
+      if (!ac.signal.aborted) setPending(null);
+    }
+  }
+
+  return (
+    <form
+      className="ai-connection"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void connect('save');
+      }}
+    >
+      <label>
+        服务商
+        <select
+          aria-label="服务"
+          value={providerId}
+          disabled={saving}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {config.providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {provider.editableEndpoint && (
+        <label>
+          服务地址
+          <input
+            type="url"
+            value={endpoint}
+            required
+            disabled={saving}
+            placeholder={provider.endpoint || 'https://example.com/v1'}
+            onChange={(e) => {
+              resetDiscovery();
+              setKey('');
+              setEndpoint(e.target.value);
+            }}
+          />
+        </label>
+      )}
+      {showSearch && (
+        <label>
+          筛选模型
+          <input
+            type="search"
+            aria-label="筛选模型"
+            placeholder="输入模型名称或 ID 片段"
+            value={query}
+            disabled={saving}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.preventDefault();
+            }}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {search && (
+            <small role="status">
+              {matchCount ? matchCount + ' 个匹配型号' : '没有匹配的模型'}
+            </small>
+          )}
+        </label>
+      )}
+      {hasChoices && (
+        <label>
+          模型
+          <select
+            aria-label="模型"
+            value={manual ? '' : model}
+            disabled={saving}
+            onChange={(e) => {
+              setModel(e.target.value);
+              setManual(!e.target.value);
+            }}
+          >
+            {accountOptions.length > 0 && (
+              <optgroup label="服务返回的模型">
+                {accountOptions.map((id) => (
+                  <option key={id}>{id}</option>
+                ))}
+              </optgroup>
+            )}
+            {presetOptions.length > 0 && (
+              <optgroup label="内置型号">
+                {presetOptions.map((id) => (
+                  <option key={id}>{id}</option>
+                ))}
+              </optgroup>
+            )}
+            {keepSelection && (
+              <optgroup label="当前选择">
+                <option>{model}</option>
+              </optgroup>
+            )}
+            <option value="">输入其他模型 ID…</option>
+          </select>
+        </label>
+      )}
+      {(!hasChoices || manual) && (
+        <label>
+          {hasChoices ? '模型 ID' : '模型'}
+          <input
+            aria-label={hasChoices ? '模型 ID' : '模型'}
+            value={model}
+            maxLength={200}
+            required
+            disabled={saving}
+            placeholder={providerId === 'ollama' ? '已在本机安装的模型名称' : '服务商提供的模型 ID'}
+            onChange={(e) => setModel(e.target.value)}
+          />
+        </label>
+      )}
+      {(provider.requiresKey || providerId === 'custom') && (
+        <label>
+          <span>API 密钥{!provider.requiresKey && <span className="ai-optional">选填</span>}</span>
+          <input
+            type="password"
+            aria-label="API 密钥"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={hasKey ? '本次运行已配置' : '输入该服务的 API 密钥'}
+            disabled={saving}
+            value={key}
+            maxLength={4096}
+            onChange={(e) => {
+              resetDiscovery();
+              setKey(e.target.value);
+            }}
+          />
+          <small>密钥仅在墨页本次运行期间有效。</small>
+        </label>
+      )}
+      {provider.supportsModelList && (
+        <div className="ai-discovery">
+          <button
+            type="button"
+            className="ai-link"
+            disabled={!!pending || !canRead}
+            title={
+              canRead
+                ? '从所选服务读取可用模型'
+                : missingKey
+                  ? '请先填写该服务的 API 密钥'
+                  : '请先填写服务地址'
+            }
+            onClick={() => void connect('models')}
+          >
+            <RefreshCw size={13} />
+            {pending === 'models' ? '正在读取模型…' : '读取模型列表'}
+          </button>
+          {fetched && (
+            <small role="status">
+              {fetched.length
+                ? '已读取 ' + fetched.length + ' 个模型'
+                : '服务未返回模型，可手动输入模型 ID。'}
+            </small>
+          )}
+        </div>
+      )}
+      {error && (
+        <p className="ai-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="ai-primary" disabled={!!pending || !model.trim()}>
+        {saving ? '正在保存…' : '保存连接'}
+      </button>
+    </form>
+  );
+}
+
 export default function Assistant({ text, selectionRange, docKey, onApply, onClose }: Props) {
   const [config, setConfig] = useState<Settings | null>(null),
     [page, setPage] = useState<'edit' | 'settings' | 'skills'>('edit');
-  const [provider, setProvider] = useState<Provider>('ollama'),
-    [endpoint, setEndpoint] = useState(''),
-    [model, setModel] = useState(''),
-    [key, setKey] = useState(''),
-    [models, setModels] = useState<string[]>([]);
   const [intent, setIntent] = useState('rewrite'),
     [instruction, setInstruction] = useState(''),
     [skill, setSkill] = useState<Skill>({ id: '', name: '', prompt: '' });
@@ -77,8 +342,7 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
     const ac = new AbortController();
     api<Settings>('settings', 'GET', undefined, ac.signal)
       .then((c) => {
-        setConfig(c);
-        choose(c.provider, c);
+        if (!ac.signal.aborted) setConfig(c);
       })
       .catch((e) => {
         if (!ac.signal.aborted) setError(message(e));
@@ -88,13 +352,6 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
       controller.current?.abort();
     };
   }, []);
-  function choose(p: Provider, c: Settings) {
-    setProvider(p);
-    setEndpoint(c.endpoints[p]);
-    setModel(c.models[p]);
-    setKey('');
-    setModels([]);
-  }
   async function run(action: () => Promise<void>) {
     setWorking(true);
     setError('');
@@ -106,17 +363,8 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
       setWorking(false);
     }
   }
-  async function persist() {
-    const c = await api<Settings>('settings', 'PUT', {
-      provider,
-      endpoint,
-      model,
-      ...(key ? { key } : {}),
-    });
-    setConfig(c);
-    setKey('');
-    return c;
-  }
+  const activeProvider = config?.providers.find((p) => p.id === config.provider);
+  const needsKey = activeProvider?.requiresKey && !config?.hasKey;
   const skills = config?.skills ?? [];
   const selectedIntent = [...intents, ...skills].find((s) => s.id === intent) ?? intents[0];
   const range = intent === 'format' ? { start: 0, end: text.length } : selectionRange;
@@ -142,12 +390,26 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
                 '〔选区〕' +
                 original.slice(end, end + 1800),
           instruction: selectedIntent.prompt + (instruction ? '\n' + instruction : ''),
+          connection: {
+            provider: config.provider,
+            model: config.models[config.provider],
+            endpoint: config.endpoints[config.provider],
+          },
         },
         ac.signal,
       );
       setProposal({ original, start, end, replacement: data.replacement });
     } catch (e) {
-      if (!ac.signal.aborted) setError(message(e));
+      if (!ac.signal.aborted) {
+        setError(message(e));
+        if (e instanceof Error && 'status' in e && e.status === 409) {
+          try {
+            setConfig(await api<Settings>('settings', 'GET', undefined, ac.signal));
+          } catch (refreshError) {
+            if (!ac.signal.aborted) setError(message(refreshError));
+          }
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -182,6 +444,7 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
             <button
               title="模型设置"
               aria-label="模型设置"
+              disabled={busy}
               onClick={() => {
                 setPage('settings');
                 setError('');
@@ -197,94 +460,17 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
       </header>
       <div className="ai-scroll">
         {page === 'settings' ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                await persist();
+          config ? (
+            <ModelConnection
+              config={config}
+              onSaved={(next) => {
+                setConfig(next);
                 setPage('edit');
-              });
-            }}
-          >
-            <label>
-              服务
-              <select
-                aria-label="服务"
-                value={provider}
-                onChange={(e) => config && choose(e.target.value as Provider, config)}
-              >
-                <option value="ollama">本机 Ollama</option>
-                <option value="custom">自定义 API · OpenAI 兼容</option>
-              </select>
-            </label>
-            <label>
-              服务地址
-              <input
-                value={endpoint}
-                onChange={(e) => setEndpoint(e.target.value)}
-                placeholder={
-                  provider === 'ollama' ? 'http://127.0.0.1:11434' : 'https://example.com/v1'
-                }
-                required
-              />
-            </label>
-            {provider === 'custom' && (
-              <label>
-                API 密钥
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={key}
-                  placeholder={config?.hasKey ? '本次运行已配置' : '仅保留在本次运行内存中'}
-                  onChange={(e) => setKey(e.target.value)}
-                />
-              </label>
-            )}
-            <label>
-              模型
-              <input
-                aria-label="模型"
-                list="ai-models"
-                value={model}
-                placeholder="输入模型名称或读取列表"
-                onChange={(e) => setModel(e.target.value)}
-              />
-              <datalist id="ai-models">
-                {models.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </datalist>
-            </label>
-            <button
-              type="button"
-              disabled={working}
-              onClick={() =>
-                void run(async () => {
-                  await persist();
-                  const d = await api<{ models: string[] }>('models');
-                  setModels(d.models);
-                  if (!d.models.length) throw Error('服务没有列出模型，可手动输入。');
-                  if (!model) setModel(d.models[0]);
-                })
-              }
-            >
-              <RefreshCw size={14} />
-              读取模型列表
-            </button>
-            {models.length > 0 && (
-              <label>
-                可用模型
-                <select value={model} onChange={(e) => setModel(e.target.value)}>
-                  {models.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <button className="ai-primary" disabled={working}>
-              保存连接
-            </button>
-          </form>
+              }}
+            />
+          ) : (
+            !error && <small role="status">正在读取模型设置…</small>
+          )
         ) : page === 'skills' ? (
           <>
             <div className="ai-skills">
@@ -344,11 +530,29 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
           </>
         ) : (
           <>
-            <button className="ai-model" onClick={() => setPage('settings')}>
+            <button
+              className="ai-model"
+              disabled={busy}
+              onClick={() => {
+                setPage('settings');
+                setError('');
+              }}
+            >
               <span className="ai-dot" />
               {config?.models[config.provider] || '连接模型'}
               <Settings2 size={13} />
             </button>
+            {needsKey && (
+              <button
+                className="ai-key-prompt ai-link"
+                onClick={() => {
+                  setPage('settings');
+                  setError('');
+                }}
+              >
+                填写 {activeProvider?.name} 的 API 密钥
+              </button>
+            )}
             <label>
               编辑任务
               <select
@@ -397,7 +601,12 @@ export default function Assistant({ text, selectionRange, docKey, onApply, onClo
             ) : (
               <button
                 className="ai-primary"
-                disabled={!config?.models[config.provider] || !range || range.start === range.end}
+                disabled={
+                  needsKey ||
+                  !config?.models[config.provider] ||
+                  !range ||
+                  range.start === range.end
+                }
                 onClick={() => void generate()}
               >
                 <ArrowUp size={15} />

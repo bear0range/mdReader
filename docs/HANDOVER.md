@@ -10,7 +10,7 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-model.ps1
 ```
 
-其他机器可连接已经运行的 Ollama，或在应用内配置兼容服务。密钥不写入工作区或 GitHub。一直使用本地编辑与本地模型时，无需付费服务。
+其他机器可直接从内置云服务和模型中选择，或使用 Ollama 与自定义兼容服务。[模型设置与目录维护](AI_PROVIDERS.md)密钥不写入工作区或 GitHub。一直使用本地编辑与本地模型时，无需付费服务。
 
 ## GitHub 更新
 

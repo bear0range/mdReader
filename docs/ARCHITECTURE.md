@@ -11,7 +11,7 @@
 |编辑|ProseMirror、Markdown-it、自定义 GFM 和源位置映射、KaTeX、Mermaid|以 Markdown 为持久格式，尽量复用原始块以保留格式；源码模式可处理未建模语法。|
 |服务|Node 24 原生 HTTP、文件系统|绑定 127.0.0.1，校验 Host、Origin、请求类型，阻止跨站页面读取或改写文件。应用与运行它的本机用户处于同一信任边界，禁止代理到公网。|
 |导出|HTML 白名单、Pandoc、系统 Chromium 打印接口|图表转 PNG、公式转 MathML，文档内图片由工作区服务验证后内嵌。PDF 使用本机浏览器字体。|
-|AI|server/ai.mjs|用户主动发起，发送前显示服务地址与范围。Ollama 使用回环，兼容服务可用 HTTPS。密钥仅在进程内存中。每次生成只接收一条提案。没有自动计费调用。|
+|AI|server/ai.mjs|用户主动发起，发送前显示服务地址与范围。服务目录由 server/ai-providers.mjs 定义，预设使用固定 HTTPS 端点。Ollama 使用回环地址，Claude 采用 Messages 协议。会话密钥按服务商及地址隔离。每次生成只接收一条提案。没有自动计费调用。|
 
 ## 持久化与版本
 

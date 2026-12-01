@@ -16,6 +16,13 @@ const evidence = resolve('test-results');
 await mkdir(evidence, { recursive: true });
 const calls = [];
 const model = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/v1/models') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    const data = Array.from({ length: 25 }, (_, i) => ({ id: 'catalogue-item-' + i }));
+    data.push({ id: 'integration-fixture' });
+    res.end(JSON.stringify({ data }));
+    return;
+  }
   let raw = '';
   for await (const chunk of req) raw += chunk;
   const input = JSON.parse(raw);
@@ -153,9 +160,51 @@ try {
   assert.equal(await source.inputValue(), content);
   await page.getByRole('button', { name: 'AI 助手', exact: true }).click();
   await page.getByRole('button', { name: '模型设置', exact: true }).click();
-  await page.getByLabel('服务', { exact: true }).selectOption('custom');
+  const providerPicker = page.getByLabel('服务', { exact: true });
+  const modelPicker = page.getByLabel('模型', { exact: true });
+  const secretInput = page.locator('.ai-pane input[type=password]');
+  const initial = await request('ai/settings');
+  for (const provider of ['openai', 'gemini', 'anthropic', 'deepseek']) {
+    await providerPicker.selectOption(provider);
+    assert.equal(await page.getByLabel('服务地址').count(), 0);
+    const preset = initial.providers.find((p) => p.id === provider);
+    await modelPicker.selectOption(preset.models.at(-1));
+    assert.equal(await modelPicker.inputValue(), preset.models.at(-1));
+    assert.equal(await secretInput.inputValue(), '');
+    await secretInput.fill('ui-fixture-' + provider);
+  }
+  assert.equal((await request('ai/settings')).provider, initial.provider);
+  const selectedModel = await modelPicker.inputValue();
+  await page.screenshot({ path: join(evidence, 'ai-model-picker.png') });
+  await page.getByRole('button', { name: '保存连接' }).click();
+  await page.getByText('管理自定义 Skill').waitFor();
+  const saved = await request('ai/settings');
+  assert.equal(saved.provider, 'deepseek');
+  assert.equal(saved.models.deepseek, selectedModel);
+  assert.deepEqual(saved.keyedProviders, ['deepseek']);
+  await page.getByTitle('关闭助手').click();
+  await page.getByRole('button', { name: 'AI 助手', exact: true }).click();
+  await page.getByRole('button', { name: '模型设置', exact: true }).click();
+  await page.waitForFunction(
+    () => document.querySelector('.ai-pane select[aria-label="服务"]')?.value === 'deepseek',
+  );
+  assert.equal(await modelPicker.inputValue(), selectedModel);
+  assert.equal(await secretInput.inputValue(), '');
+  await providerPicker.selectOption('custom');
   await page.getByLabel('服务地址').fill('http://127.0.0.1:' + model.address().port + '/v1');
-  await page.getByLabel('模型', { exact: true }).fill('integration-fixture');
+  await page.getByRole('button', { name: '读取模型列表' }).click();
+  const filterModels = page.getByLabel('筛选模型', { exact: true });
+  await filterModels.fill('absent-model');
+  await page.getByText('没有匹配的模型', { exact: false }).waitFor();
+  await filterModels.fill('INTEGRATION');
+  await modelPicker.selectOption('integration-fixture');
+  assert.equal(
+    await modelPicker.locator('option').filter({ hasText: 'catalogue-item-23' }).count(),
+    0,
+  );
+  await filterModels.fill('');
+  assert.equal(await modelPicker.inputValue(), 'integration-fixture');
+  assert.equal((await request('ai/settings')).provider, 'deepseek');
   await page.getByRole('button', { name: '保存连接' }).click();
   await page.getByText('管理自定义 Skill').click();
   await page.getByLabel('技能名称').fill('校对');

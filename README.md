@@ -1,12 +1,12 @@
 # 墨页 · Mòyè
 
-Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文件直接保存在选定的文件夹。写作助手按需调用本机 Ollama 或 OpenAI 兼容服务，先显示修改差异，采纳后才进入文稿。
+Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文件直接保存在选定的文件夹。写作助手可选用本机 Ollama、内置云模型或自定义兼容服务，先显示修改差异，采纳后才进入文稿。
 
 ## 安装使用
 
 ![墨页桌面工作台](docs/screenshots/workspace.png)
 
-下载并双击 [Moye-1.5.1-win-x64-Setup.exe](https://github.com/bear0range/mdReader/releases/download/v1.5.1/Moye-1.5.1-win-x64-Setup.exe)，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+下载并双击 [Moye-1.6.0-win-x64-Setup.exe](https://github.com/bear0range/mdReader/releases/download/v1.6.0/Moye-1.6.0-win-x64-Setup.exe)，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
 
 需要修复时，运行安装目录中的 `Reinstall.exe`。需要卸载时，关闭墨页，在 Windows「控制面板 → 程序和功能」中选择「墨页」，也可运行安装目录中的 `Uninstall.exe`。卸载会保留文稿和工作区。
 
@@ -17,7 +17,7 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 1. 点击左上工作区选择器，浏览或输入本地文件夹。左栏可创建文件和目录，文件右侧菜单可移动、改名和移入回收目录。
 2. 点击文档开始输入。顶部工具栏可设置标题、列表、表格与强调，右侧大纲可跳转。源码视图支持直接输入 Markdown、LaTeX 和 Mermaid 围栏。停止输入后自动保存，Ctrl+S 可立即保存。Ctrl+E 切换源码，Ctrl+K 搜索文件，Ctrl+N 新建。
 3. 将图片粘贴或拖到文稿，图片存入文稿旁的 assets 文件夹。文件异常中断后可恢复草稿；点击“历史版本”还原快照。遇到外部修改，先另存草稿副本，可保留双方的工作。
-4. 在“AI 助手 → 模型设置”选择服务，读取模型列表或输入实际模型名。Ollama 通常使用 http://127.0.0.1:11434。兼容接口地址填至服务的 API 基址（例如以 /v1 结尾）。远程密钥仅在本次运行有效。
+4. 在「AI 助手 → 模型设置」选择服务商和模型，云服务填入该服务商的 API 密钥，再点「保存连接」。国内、国际密钥请选择对应地区。支持在线目录的服务可以「读取模型列表」。选择 Ollama 可读取本机已安装的模型，选择「自定义兼容 API」可连接自己的服务。密钥仅在当前墨页服务进程内有效。[支持的服务和模型](docs/AI_PROVIDERS.md)
 5. 选中文字，运行“润色选区”或自定义 Skill；全文任务使用“全文排版”。生成前可核对服务地址和发送范围，生成后可查看增删、采纳或放弃。更改后的原文会使旧提案失效。
 6. 右上“导出”可下载 Word、PDF 或 HTML。设置中可更改主题或检查更新。专注模式保留编辑区，按 Esc 可退出。
 
@@ -54,7 +54,7 @@ pnpm start
 pnpm run check
 node scripts/bundle.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
-node tests/updates-desktop.mjs release/Moye-1.5.1-win-x64-Setup.exe --window
+node tests/updates-desktop.mjs release/Moye-1.6.0-win-x64-Setup.exe --window
 ```
 
 check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。

@@ -119,6 +119,26 @@ try {
   ]);
   const { url } = JSON.parse(line[0]);
   const [major, minor] = version.split('.').map(Number);
+  if (major > 1 || (major === 1 && minor >= 6)) {
+    const settings = await (await fetch(url + '/api/ai/settings')).json();
+    for (const id of ['deepseek', 'openai', 'anthropic', 'gemini', 'openrouter']) {
+      const preset = settings.providers.find((provider) => provider.id === id);
+      assert.ok(preset?.models.length && !preset.editableEndpoint, id);
+    }
+    const model = settings.providers.find((provider) => provider.id === 'deepseek').models[0];
+    const saved = await fetch(url + '/api/ai/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'deepseek', model, key: 'installer-contract-test' }),
+    });
+    assert.equal(saved.status, 200);
+    const reread = await (await fetch(url + '/api/ai/settings')).json();
+    assert.equal(reread.provider, 'deepseek');
+    assert.equal(reread.models.deepseek, model);
+    assert.equal(reread.endpoints.deepseek, 'https://api.deepseek.com');
+    assert.ok(!JSON.stringify(reread).includes('installer-contract-test'));
+    console.log('PASS installed AI provider catalog and saving a cloud model without an endpoint');
+  }
   if (major > 1 || (major === 1 && minor >= 4)) {
     const schema = await (await fetch(url + '/skins/schema-v1.json')).json();
     assert.equal(schema.properties.schemaVersion.const, 1);

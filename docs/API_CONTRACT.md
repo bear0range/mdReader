@@ -24,14 +24,17 @@
 |GET /skins、PATCH /skins|读取皮肤库，或修改 selected、motionEnabled|返回 selected、motionEnabled、custom|
 |POST /skins、DELETE /skins|导入完整 v1 皮肤包，或按 id 移除自定义皮肤|返回更新后的皮肤库。协议见[皮肤制作说明](SKINS.md)。|
 |POST /export|format = docx/pdf/html、name、html；可附 path、markdown|附件字节及 MIME|
-|GET /ai/settings|无|provider、endpoints、models、skills、hasKey|
-|PUT /ai/settings|provider=ollama/custom、endpoint、model、可选 key|配置摘要|
-|GET /ai/models|无|当前服务模型名列表|
+|GET /ai/settings|无|provider、endpoints、models、skills、hasKey、keyedProviders、providers|
+|PUT /ai/settings|provider、model、可选 key，Ollama 或 custom 可带 endpoint|配置摘要|
+|GET /ai/models|无|当前已保存服务的模型 ID 列表 {models}|
+|POST /ai/models|草稿 provider，可选 endpoint、key|只读取该连接的模型列表，成功和失败均保留原有设置|
 |POST /ai/skills、DELETE /ai/skills|新增 name、prompt；编辑附 id；删除用 id|配置摘要|
-|POST /ai/generate|target、context、instruction|replacement、model、provider；取消通过终止请求|
+|POST /ai/generate|target、context、instruction，可带生成前界面展示的 connection（provider、endpoint、model）|replacement、model、provider。其他窗口更换配置后返回 409，取消通过终止请求|
 |GET /updates、POST /updates/check|读取状态或立即检查|version、state、message、channel、activeChannel、authenticated；有新版附 availableVersion|
 |GET /updates/events|订阅同源 SSE|首条消息返回快照，其后推送发现、下载进度、错误或待重启状态|
 |POST /updates/install|空对象，已发现签名新版|开始下载并核验，安装完成返回 ready；下载中提供 downloaded、total|
 |PUT /updates/token|token，空串清除本次会话令牌|返回授权来源和状态，令牌仅在服务进程内使用|
 
 前端在发起 AI 请求时记录原文、选区源码起止偏移，用户采纳前再次对比原文。服务端不通过模型直接修改文件。用户采纳后走与普通编辑相同的保存和历史链路。
+
+`providers` 为本机提供的目录。每项包含 id、name、endpoint、models、protocol、requiresKey、editableEndpoint 和 supportsModelList。预设地址由服务端校验。keyedProviders 仅列出本次进程内已有密钥的服务 ID。读取草稿模型目录时，密钥仅用于匹配的服务与地址。
