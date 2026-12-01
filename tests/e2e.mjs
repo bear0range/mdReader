@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { testExplorerOpen } from './desktop-open-browser.mjs';
+import { clickText } from './editor-markers-links-browser.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'moye-acceptance-'));
 const evidence = resolve('test-results');
@@ -211,6 +212,45 @@ try {
   await page.getByRole('button', { name: '进入专注模式' }).click();
   assert.equal(await page.locator('.app.is-focused').count(), 1);
   await page.keyboard.press('Escape');
+  // Use an actual relative Markdown target, preserving the editing tab and resolving headings.
+  const target = '链接 目标.md';
+  const paragraphs = '中间段落。\n\n'.repeat(50);
+  const linkedContent = '[跳至章节](#结尾)\n\n' + paragraphs + '## 结尾\n\n' + paragraphs;
+  await writeFile(join(root, target), linkedContent);
+  await page.getByRole('button', { name: '切换源码模式' }).click();
+  const withLink = content + '\n\n[阅读目标](./链接%20目标.md#结尾)';
+  await source.fill(withLink);
+  await page.keyboard.press('Control+s');
+  await diskContains('阅读目标');
+  await clickText(
+    page,
+    page.locator('.md-source-line').filter({ hasText: '阅读目标' }),
+    '阅读目标',
+    true,
+  );
+  await page.getByRole('tab', { name: target, selected: true }).waitFor();
+  await page.waitForFunction(() => {
+    const editor = document.querySelector('textarea.moye-source');
+    return editor?.value.slice(editor.selectionStart).startsWith('## 结尾');
+  });
+  await page.getByRole('button', { name: '切换源码模式' }).click();
+  const localLink = editor.getByRole('link', { name: '跳至章节' });
+  await localLink.scrollIntoViewIfNeeded();
+  const heading = editor.getByRole('heading', { name: '结尾' });
+  const onScreen = (el) => {
+    const bounds = el.getBoundingClientRect();
+    return bounds.top >= 0 && bounds.top < innerHeight;
+  };
+  assert.equal(await heading.evaluate(onScreen), false);
+  await localLink.click({ modifiers: ['Alt'] });
+  await page.waitForFunction(() => {
+    const top = document.querySelector('.ProseMirror h2')?.getBoundingClientRect().top;
+    return top >= 0 && top < innerHeight;
+  });
+  assert.equal(await readFile(join(root, target), 'utf8'), linkedContent);
+  await page.getByRole('tab', { name: '验收.md', exact: true }).click();
+  await editor.getByRole('link', { name: '阅读目标' }).waitFor();
+  assert.equal(await readFile(join(root, '验收.md'), 'utf8'), withLink);
   const { revision } = await request('file?path=' + encodeURIComponent('验收.md'));
   await request('draft', 'PUT', {
     path: '验收.md',

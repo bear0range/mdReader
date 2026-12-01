@@ -77,7 +77,11 @@ export function activeLine(state: EditorState) {
   };
   const { from, to } = lineBounds(state);
   const items = [
-    Decoration.node(pos.before(), pos.after(), { ...attrs, class: 'md-active-block' }),
+    Decoration.node(pos.before(), pos.after(), {
+      ...attrs,
+      class: 'md-active-block',
+      'data-first-line-active': String(from === pos.start()),
+    }),
   ];
   if (from < to && !pos.parent.type.spec.code) items.push(Decoration.inline(from, to, attrs));
   const marker = Decoration.widget(

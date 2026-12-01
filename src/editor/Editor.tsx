@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { DocumentHistory, type Cursor } from './document-history';
+import { resolveDocumentLink, richLinkClick, sourceLinkClick } from './document-links';
 import { editorShortcut } from './shortcuts';
 import { richListKind, type ListKind } from './lists';
 import { sourceListKind, sourceListPlan } from './source-lists';
@@ -52,6 +53,7 @@ export interface EditorProps {
   onSelection(text: string): void;
   onFormatState?(state: EditorFormatState): void;
   onImage(file: File): Promise<string>;
+  onOpenDocument(path: string, fragment: string): void;
   onError(message: string): void;
 }
 
@@ -64,6 +66,15 @@ const cleanLabel = (s: string) => s.replace(/[\[\]\\\r\n]/g, '');
 const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref) {
   const current = useRef(props);
   current.current = props;
+  function followLink(href: string) {
+    const target = resolveDocumentLink(href, current.current.docKey);
+    if (!target) {
+      current.current.onError('无法打开此链接。支持网页、邮件和工作区内的 Markdown 文档。');
+      return;
+    }
+    if (target.kind === 'external') window.open(target.url, '_blank', 'noopener,noreferrer');
+    else current.current.onOpenDocument(target.path, target.fragment);
+  }
   const host = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const editor = useRef<EditorView | null>(null);
@@ -442,13 +453,8 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
           actions.current(type === 'historyUndo' ? 'undo' : 'redo');
           return true;
         },
-        click(_view, event) {
-          const target = event.target as HTMLElement;
-          if (target.closest('a')) {
-            event.preventDefault();
-            return true;
-          }
-          return false;
+        click(view, event) {
+          return richLinkClick(event, view, followLink);
         },
       },
     });
@@ -654,6 +660,7 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
             aria-label="Markdown 源码"
             value={sourceText?.display ?? ''}
             spellCheck={false}
+            onClick={(event) => sourceLinkClick(event.nativeEvent, event.currentTarget, followLink)}
             onChange={(e) => {
               const field = e.target,
                 input = nextInput.current;
@@ -720,12 +727,16 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              if (!/^(https?:\/\/|mailto:|#)/i.test(link.url.trim())) return;
+              const href = link.url.trim();
+              if (!resolveDocumentLink(href, props.docKey)) {
+                props.onError('请输入网页、邮件、标题或工作区内的 Markdown 文档地址。');
+                return;
+              }
               insert(
                 '[' +
                   cleanLabel(link.label || link.url) +
                   '](<' +
-                  encodeURI(link.url.trim()).replace(/>/g, '%3E') +
+                  href.replace(/[<>\s]/g, (char) => encodeURIComponent(char)) +
                   '>)',
               );
               setLink(null);
@@ -745,7 +756,6 @@ const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref)
               <input
                 required
                 placeholder="https://"
-                pattern="(https?://|mailto:|#).+"
                 value={link.url}
                 onChange={(e) => setLink({ ...link, url: e.target.value })}
               />

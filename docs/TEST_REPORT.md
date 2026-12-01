@@ -1,5 +1,14 @@
 # 墨页 Windows 验收
 
+## 1.3.1 行标位置与打开链接
+
+|需求|对应代码|验收记录|
+|---|---|---|
+|U11|src/editor/editor.css、line-format.ts、views.ts|使用 Chromium 读出真实行标、列表标记、任务框、引用线的边界。普通行、空行、嵌套列表、引用内软换行与当前行均共用左侧行标栏。另用九位序号检查编号与行标之间仍有间距。|
+|U12|src/editor/document-links.ts、Editor.tsx、markdown.ts、src/App.tsx|两种模式的 Markdown 链接及裸网址经 Alt＋左键在新页面打开。普通单击、代码内的网址及不安全地址均未打开页面。实际工作台从源码打开带空格文件名的相对链接并定位标题，在富文本内点击同文标题链接跨过 50 个段落，源文与目标文的磁盘内容均保留。|
+
+完整 `pnpm run check` 通过。独立使用 `node tests/editor-browser.mjs` 和 `node tests/e2e.mjs` 复测通过。几何断言和链接点击用例见 [浏览器回归](../tests/editor-markers-links-browser.mjs)。
+
 ## 1.3.0 更新通知与旧版检查修复
 
 1.1.0 故障发生在安装阶段。卸载项指向用户选择的 1.1.0 目录，开始菜单与协议指向另一个已验证的 1.0.1；原安装器拒绝接管这些入口。在隔离安装中证实旧版可以读取本机 file URI、验证发行签名并下载完整安装包，然后重现相同错误。

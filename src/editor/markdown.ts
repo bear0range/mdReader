@@ -360,6 +360,21 @@ export function getDocumentHeadings(source: string) {
     }));
 }
 
+// Resolve a Markdown heading fragment against the same headings the outline can scroll to.
+export function headingIndexForFragment(source: string, fragment: string) {
+  const target = fragment.normalize('NFC').toLowerCase();
+  const used = new Set<string>();
+  const headings = getDocumentHeadings(source);
+  return headings.findIndex(({ text }) => {
+    const title = text.trim().normalize('NFC').toLowerCase();
+    const base = title.replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+    let slug = base;
+    for (let suffix = 1; used.has(slug); suffix++) slug = base + '-' + suffix;
+    used.add(slug);
+    return slug === target || title === target;
+  });
+}
+
 export function selectionRange(snapshot: Snapshot, from: number, to: number) {
   if (from === to) return null;
   // Insert an invisible-to-Markdown marker into a temporary copy of each boundary

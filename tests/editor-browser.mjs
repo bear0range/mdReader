@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
 import react from '@vitejs/plugin-react';
+import { testEditorMarkersAndLinks } from './editor-markers-links-browser.mjs';
 
 const fixture =
   '# 标题\n\n同名与 **同名**\n\n- [ ] 校对\n\n公式 $E=mc^2$\n\n```mermaid\nflowchart LR\n A-->B\n```';
@@ -455,19 +456,8 @@ try {
   assert.equal(await field.inputValue(), tree.replace('  - [x] 子乙', '  1. [x] 子乙'));
   assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'true');
   await page.locator('#mode').click();
-  let nested = rich.locator('ol li[data-checked="true"]');
+  const nested = rich.locator('ol li[data-checked="true"]');
   await nested.getByText('子乙').click();
-  const geometry = await nested.evaluate((li) => {
-    const box = li.getBoundingClientRect(),
-      p = li.querySelector('p'),
-      icon = li.querySelector('input').getBoundingClientRect();
-    const bar = p.getBoundingClientRect().left + parseFloat(getComputedStyle(p, '::before').left);
-    return { left: box.left, bar, check: icon.right };
-  });
-  assert.ok(
-    geometry.bar > geometry.left && geometry.bar > geometry.check,
-    JSON.stringify(geometry),
-  );
   await page.locator('#ordered').click();
   assert.equal(await rich.locator('ol').count(), 0);
   assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'false');
@@ -496,18 +486,6 @@ try {
   assert.equal(await page.locator('#undo').isDisabled(), true);
   assert.equal(await page.locator('#redo').isDisabled(), true);
   await rich.getByText('中间项', { exact: true }).click();
-  const orderedGeometry = await rich.getByText('中间项', { exact: true }).evaluate((el) => {
-    const p = el.closest('p'),
-      li = p.closest('li');
-    return (
-      p.getBoundingClientRect().left + parseFloat(getComputedStyle(p, '::before').left) >
-      li.getBoundingClientRect().left
-    );
-  });
-  assert.ok(
-    orderedGeometry,
-    'The line indicator stays inside the item, beyond the native two-digit ordinal.',
-  );
   await page.keyboard.press('Control+Shift+8');
   assert.equal(await page.locator('#bullet').getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('Control+Shift+8');
@@ -523,6 +501,7 @@ try {
   await page.keyboard.press('Control+Shift+7');
   assert.equal(await page.locator('#ordered').getAttribute('aria-pressed'), 'false');
   assert.ok((await field.inputValue()).includes('中间项'));
+  await testEditorMarkersAndLinks(page, cdp);
   assert.deepEqual(errors, []);
   console.log(
     'Editor browser checks passed: rich rendering, task toggle, KaTeX, Mermaid, repeated selection, Chinese IME composition, undo/redo, source sync, image paste, export HTML.',

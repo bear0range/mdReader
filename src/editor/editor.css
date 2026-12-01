@@ -89,14 +89,23 @@
 .md-inline-math {
   cursor: text;
 }
+/* All text-block rules use the editor as their horizontal containing block.
+   Native list markers and quote borders can then indent independently. */
+.moye-editor.ProseMirror li {
+  position: static;
+}
+.moye-editor li.ProseMirror-selectednode {
+  outline: 2px solid #8cf;
+}
+.moye-editor li.ProseMirror-selectednode::after {
+  content: none;
+}
 .moye-editor li[data-checked] {
   list-style: none;
-  position: relative;
 }
 .moye-editor li[data-checked] > input {
   position: absolute;
-  left: -1.6em;
-  top: 0.5em;
+  transform: translate(-1.4em, 0.5em);
   cursor: pointer;
   margin: 0;
   width: 1em;
@@ -154,23 +163,21 @@
   gap: 10px;
 }
 
-/* The gutters belong to existing text blocks. The unoccupied writing canvas has no rule. */
-.moye-editor :is(p, h1, h2, h3, h4, h5, h6) {
-  position: relative;
-}
+/* Keep each rule at its line's static vertical position and pin its left
+   edge to the editor. Blank space beyond the last block has no rule. */
 .moye-editor :is(p, h1, h2, h3, h4, h5, h6)::before,
 .md-source-line::before {
   content: '';
   position: absolute;
   width: 2px;
   height: 0.8em;
-  top: 0.52em;
+  transform: translateY(calc((1lh - 0.8em) / 2));
   left: -0.72rem;
   border-radius: 2px;
   pointer-events: none;
   background: color-mix(in srgb, var(--muted, #84919d) 45%, transparent);
 }
-.moye-editor .md-active-block:is(p, h1, h2, h3, h4, h5, h6)::before {
+.moye-editor .md-active-block[data-first-line-active='true']:is(p, h1, h2, h3, h4, h5, h6)::before {
   opacity: 0;
 }
 .md-active-line {
@@ -184,7 +191,6 @@
   display: inline-block;
   width: 0;
   height: 0;
-  position: relative;
   pointer-events: none;
   vertical-align: baseline;
   user-select: none;
@@ -198,7 +204,7 @@
   position: absolute;
   content: '';
   left: -0.72rem;
-  bottom: -0.06em;
+  transform: translateY(-0.94em);
   width: 3px;
   height: 1em;
   border-radius: 2px;
@@ -303,7 +309,6 @@
   display: inline-block;
   width: 0;
   height: 0;
-  position: relative;
   pointer-events: none;
   user-select: none;
 }
@@ -312,19 +317,12 @@
   position: absolute;
   width: 2px;
   height: 0.8em;
-  bottom: 0;
+  transform: translateY(-0.8em);
   left: -0.72rem;
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent, #397b89) 45%, transparent);
 }
 
-/* Keep native bullets, growing ordinal labels and checkboxes in the marker
-   column. The text-block indicator gets its own space inside the list item. */
-.moye-editor li > .md-item-body {
-  padding-inline-start: 0.95rem;
-}
-.moye-editor li > .md-item-body :is(p, h1, h2, h3, h4, h5, h6)::before,
-.moye-editor li .md-line-anchor::before,
-.moye-editor li .md-break-mark::before {
-  left: -0.64rem;
+.moye-editor.ProseMirror ol {
+  padding-inline-start: max(1.65em, calc(var(--md-ordinal-width, 1ch) + 1.1em));
 }

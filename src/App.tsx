@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import Editor, { type EditorFormatState } from './editor/Editor';
+import { headingIndexForFragment } from './editor/markdown';
 import { editorShortcuts } from './editor/shortcuts';
 import {
   ActionDialog,
@@ -97,6 +98,7 @@ function WorkspaceApp() {
     d = w.documents.find((doc) => doc.path === w.active);
   const [dialog, setDialog] = useState<Dialog | null>(null),
     [menu, setMenu] = useState('');
+  const [headingLink, setHeadingLink] = useState<{ path: string; fragment: string } | null>(null);
   const [source, setSource] = useState<boolean>(() => readStored('source', false)),
     [focused, setFocused] = useState(false),
     [sidebar, setSidebar] = useState(() => innerWidth >= 820);
@@ -220,6 +222,22 @@ function WorkspaceApp() {
     run(w.open(p));
     if (innerWidth < 820) setSidebar(false);
   };
+  function openLinkedDocument(path: string, fragment: string) {
+    run(
+      w.open(path).then((opened) => {
+        if (opened && fragment) setHeadingLink({ path, fragment });
+      }),
+    );
+  }
+  useEffect(() => {
+    if (!headingLink) return;
+    if (d?.path === headingLink.path) {
+      const index = headingIndexForFragment(d.content, headingLink.fragment);
+      if (index >= 0) editor.current?.scrollToHeading(index);
+      else setNotice('文中未找到标题「' + headingLink.fragment + '」。');
+    }
+    setHeadingLink(null);
+  }, [headingLink, d]);
   const format = (action: Parameters<NonNullable<EditorRef['format']>>[0]) => {
     editor.current?.format(action);
     setMenu('');
@@ -733,6 +751,7 @@ function WorkspaceApp() {
                       source={source}
                       onChange={(text) => w.edit(d.path, text)}
                       onImage={addImage}
+                      onOpenDocument={openLinkedDocument}
                       onSelection={select}
                       onFormatState={setFormatState}
                       onError={setNotice}

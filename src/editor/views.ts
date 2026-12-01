@@ -140,6 +140,21 @@ export function editorNodeViews(docKey: string) {
     hard_break: editorBreak,
     display_math: codeNode,
     code_block: codeNode,
+    ordered_list(node: PMNode): NodeView {
+      const dom = el('ol');
+      const update = (list: PMNode) => {
+        if (list.type !== node.type) return false;
+        dom.start = list.attrs.order;
+        dom.dataset.tight = String(list.attrs.tight);
+        // Native ordinals hang outside <li>. Reserve room for the widest
+        // label, including when inserting an item crosses a digit boundary.
+        const last = list.attrs.order + list.childCount - 1;
+        dom.style.setProperty('--md-ordinal-width', String(last).length + 'ch');
+        return true;
+      };
+      update(node);
+      return { dom, contentDOM: dom, update };
+    },
     inline_math(node: PMNode, view: EditorView, getPos: Position): NodeView {
       const dom = el('span', 'md-inline-math');
       dom.contentEditable = 'false';
