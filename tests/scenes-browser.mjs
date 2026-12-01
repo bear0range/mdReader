@@ -90,21 +90,28 @@ try {
   const reveals = await page.evaluateHandle(() => {
     const names = new Set();
     const record = (event) => {
-      if (event.target.matches?.('.scene-front')) names.add(event.animationName);
+      if (!event.pseudoElement && event.target.matches?.('.scene-paint'))
+        names.add(event.animationName);
     };
     document.addEventListener('animationstart', record);
     return { names, record };
   });
   for (const skin of builtInSkins) {
     await select(skin.id);
-    await page.evaluate(async (src) => {
-      const i = new Image();
-      i.src = src;
-      await i.decode();
+    const dimensions = await page.evaluate(async () => {
+      const image = new Image();
+      image.src = JSON.parse(
+        getComputedStyle(document.querySelector('.scene-paint')).backgroundImage.slice(4, -1),
+      );
+      await image.decode();
       await document.fonts.ready;
-    }, skin.art);
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    assert.deepEqual(dimensions, [3840, 2160], skin.id + ' workspace painting');
+    assert.equal(await page.locator('.scene-shelf-art strong').textContent(), skin.name);
+    assert.equal(await page.locator('.scene-front, .canvas figcaption').count(), 0);
     await page.locator('.canvas').evaluate((el) => (el.scrollTop = 0));
-    await page.locator('.scene-front').evaluate((el) =>
+    await page.locator('.scene-paint').evaluate((el) =>
       Promise.all(
         el
           .getAnimations()
@@ -114,7 +121,7 @@ try {
     );
     const stats = await page.evaluate(() => {
       const canvas = document.querySelector('.canvas'),
-        front = document.querySelector('.scene-front');
+        front = document.querySelector('.scene-paint');
       return {
         paper: getComputedStyle(document.querySelector('.manuscript')).backgroundColor,
         overflow: canvas.scrollWidth - canvas.clientWidth,
@@ -125,16 +132,16 @@ try {
       };
     });
     assert.ok(stats.overflow <= 1, skin.id + ' horizontal overflow');
-    assert.equal(
-      stats.paper,
-      'rgb(' +
-        skin.colors.light.paper
-          .slice(1)
-          .match(/../g)
-          .map((hex) => parseInt(hex, 16))
-          .join(', ') +
-        ')',
-      skin.id + ' opaque paper',
+    assert.equal(stats.paper, 'rgba(0, 0, 0, 0)', skin.id + ' transparent manuscript');
+    assert.equal(stats.stage, 900);
+    const surfaces = await page.evaluate(() =>
+      ['.tabbar', '.format-bar', '.sidebar', '.canvas', '.manuscript'].map(
+        (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor,
+      ),
+    );
+    assert.ok(
+      surfaces.every((color) => /transparent|rgba|\//.test(color)),
+      skin.id + ' painting visible through each surface',
     );
     assert.ok(stats.animations > 0 && stats.animations <= 4, skin.id + ' ambient tracks');
     const moved = await page.locator('.scene-shelf-art .scene-moving').evaluate((el) => {
@@ -163,28 +170,36 @@ try {
       type: 'jpeg',
       quality: 75,
       path: path.join(evidence, 'gray-' + skin.id + '.jpg'),
-      style: 'html {filter:grayscale(1);} .scene-front figcaption span {visibility:hidden;}',
+      style: 'html {filter:grayscale(1);} .scene-shelf-art strong {visibility:hidden;}',
     });
     for (const width of [800, 390]) {
       await page.setViewportSize({ width, height: 844 });
       const fits = await page.evaluate(() => {
-        const frame = document.querySelector('.scene-front').getBoundingClientRect();
-        const title = document
-          .querySelector('.scene-front figcaption span')
-          .getBoundingClientRect();
         const canvas = document.querySelector('.canvas');
+        const sheet = document.querySelector('.manuscript').getBoundingClientRect();
         return (
-          canvas.scrollWidth <= canvas.clientWidth + 1 &&
-          title.left >= frame.left - 1 &&
-          title.top >= frame.top - 1 &&
-          title.bottom <= frame.bottom + 1 &&
-          title.right <= frame.right + 1
+          canvas.scrollWidth <= canvas.clientWidth + 1 && sheet.width <= canvas.clientWidth + 1
         );
       });
       assert.ok(fits, skin.id + ' fits ' + width + 'px');
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   }
+  await select('bocchi-live');
+  const guitar = await page.locator('.moye-editor').evaluate((e) => getComputedStyle(e).cursor);
+  assert.match(guitar, /guitar\.svg/);
+  await page.locator('.moye-editor h1').hover();
+  await page.locator('.guitar-pointer').waitFor();
+  assert.ok(
+    await page
+      .locator('.guitar-pointer')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length > 0),
+  );
+  await page.mouse.move(0, 0);
+  await page.locator('.guitar-pointer').waitFor({ state: 'detached' });
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.screenshot({ type: 'jpeg', quality: 88, path: path.join(evidence, 'bocchi-4k.jpg') });
+  await page.setViewportSize({ width: 1440, height: 900 });
   assert.deepEqual(
     await reveals.evaluate(({ names, record }) => {
       document.removeEventListener('animationstart', record);

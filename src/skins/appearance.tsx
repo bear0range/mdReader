@@ -55,6 +55,10 @@ function readingAnchor() {
   };
 }
 
+export function sceneArtwork(skin: Skin) {
+  return skin.scene && skin.scene === skin.id ? '/skins/scenes/' + skin.scene + '.webp' : skin.art;
+}
+
 export function useAppearance() {
   const state = useContext(Context);
   if (!state) throw Error('皮肤库尚未初始化。');
@@ -143,6 +147,8 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     // The workbench already applies light, dark and OS scheme changes here.
     const observer = new MutationObserver(scheme);
     observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    const painting = sceneArtwork(active);
+    if (painting) root.style.setProperty('--scene-art', 'url(' + JSON.stringify(painting) + ')');
     if (active.art) root.style.setProperty('--skin-art', 'url(' + JSON.stringify(active.art) + ')');
     else root.style.removeProperty('--skin-art');
     restoreReading.current?.();
@@ -152,6 +158,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
       for (const key of Object.keys(active.colors.light))
         root.style.removeProperty('--skin-' + key);
       root.style.removeProperty('--skin-art');
+      root.style.removeProperty('--scene-art');
       delete root.dataset.skin;
       delete root.dataset.skinFont;
       delete root.dataset.skinArt;
@@ -187,7 +194,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
 /** A fixed illustration in the paper's lower margin; it never joins the document or its export. */
 export function SkinBackdrop() {
   const { active } = useAppearance();
-  if (active.scene) return <div className="scene-ground" aria-hidden="true" />;
+  if (active.scene) return null;
   return (
     <div className="skin-backdrop" aria-hidden="true">
       <div className="skin-watermark" />

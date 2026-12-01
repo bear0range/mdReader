@@ -154,7 +154,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-front *,
+  .scene-paint,
   .scene-moving,
   ::view-transition-group(*) {
     animation: none !important;

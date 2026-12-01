@@ -6,7 +6,7 @@ Windows 本地 Markdown 编辑器。可在排版视图和源码间切换，文�
 
 ![墨页桌面工作台](docs/screenshots/workspace.png)
 
-下载并双击 [Moye-1.5.0-win-x64-Setup.exe](https://github.com/bear0range/mdReader/releases/download/v1.5.0/Moye-1.5.0-win-x64-Setup.exe)，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
+下载并双击 [Moye-1.5.1-win-x64-Setup.exe](https://github.com/bear0range/mdReader/releases/download/v1.5.1/Moye-1.5.1-win-x64-Setup.exe)，选择安装目录，按需勾选桌面快捷方式，然后在开始菜单打开“墨页”。Windows 10/11 x64 需要 .NET Framework 4.7.2 或更高版本，以及 Edge 或 Chrome。安装包内含 Node 与 Pandoc。首次启动会创建可编辑的“开始写作.md”。
 
 需要修复时，运行安装目录中的 `Reinstall.exe`。需要卸载时，关闭墨页，在 Windows「控制面板 → 程序和功能」中选择「墨页」，也可运行安装目录中的 `Uninstall.exe`。卸载会保留文稿和工作区。
 
@@ -54,7 +54,7 @@ pnpm start
 pnpm run check
 node scripts/bundle.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-local.ps1
-node tests/updates-desktop.mjs release/Moye-1.5.0-win-x64-Setup.exe --window
+node tests/updates-desktop.mjs release/Moye-1.5.1-win-x64-Setup.exe --window
 ```
 
 check 包括类型检查、生产构建、单元与集成测试、完整用户流程和独立编辑器浏览器测试。模型实测另见 [AI 验收](docs/AI_VERIFICATION.md)。启动新版本前的本机验证可使用 [安装与更新说明](docs/DISTRIBUTION.md)。

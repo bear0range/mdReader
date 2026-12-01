@@ -1,20 +1,81 @@
-/* Individual plates set their crop, silhouette, presswork and moving part. */
-:root[data-scene='moye-classic'] {
-  --scene-focus: 50% 57%;
+/* Binding details and individually drawn engraving movements. */
+:root:root[data-binding='scroll'] {
+  --drift: engraving-sail;
 }
-:root[data-scene='moye-classic'] .scene-shelf-art {
-  background: #31493d;
-  color: #eddfb4;
+:root[data-binding='scroll'] .manuscript {
+  border-inline: 4px double var(--edge);
 }
-:root[data-scene='moye-classic'] .scene-front {
-  border-inline: 8px solid #524438;
+:root[data-binding='scroll'] .moye-editor blockquote {
+  border-left: 2px solid var(--skin-decoration);
+  font-family: 'SimSun', serif;
+}
+:root[data-binding='folio'] {
+  --casing: 3px double var(--edge);
+}
+:root[data-binding='folio'] .manuscript {
+  box-shadow:
+    5px 0 0 -2px var(--paper),
+    6px 0 var(--edge);
+}
+:root[data-binding='folio'] .moye-editor blockquote {
+  border: var(--casing);
+  padding: 12px 18px;
+}
+:root[data-binding='press'] {
+  --drift: engraving-register;
+  --reveal: scene-step;
+}
+:root[data-binding='press'] .moye-editor h1 {
+  border-block: 4px double var(--accent);
+  padding-block: 0.22em;
+}
+:root[data-binding='press'] :is(.modal, .popover, .file-row, .tab) {
+  border-radius: 0;
+}
+:root[data-binding='console'] {
+  --drift: engraving-scan;
+  --reveal: scene-scan;
+}
+:root[data-binding='console'] :is(.outline, .statusbar, .popover, .tab) {
+  border-radius: 0;
+  border-color: var(--edge);
+}
+:root[data-binding='console'] .moye-editor pre {
+  border-left: 4px solid var(--accent);
+  border-radius: 0;
+}
+:root[data-binding='stage'] {
+  --drift: engraving-beat;
+}
+:root[data-binding='stage'] .moye-editor h2 {
+  border-bottom: 4px double var(--edge);
+}
+:root[data-binding='postcard'] {
+  --drift: engraving-sway;
+}
+:root[data-binding='postcard'] .manuscript {
+  border-top: 2px dashed var(--edge);
+}
+:root[data-binding='postcard'] .moye-editor blockquote {
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+}
+:root[data-binding='portal'] {
+  --drift: engraving-rise;
+}
+:root[data-binding='portal'] .moye-editor blockquote {
+  border-radius: 0 24px 24px 0;
+}
+:root[data-binding='landscape'] {
+  --drift: engraving-sway;
+}
+:root[data-binding='landscape'] .moye-editor h2 {
+  text-decoration: none;
+  border-bottom: 1px solid var(--edge);
 }
 :root[data-scene='moye-classic'] .moye-editor h2 {
   border-left: 4px solid var(--skin-decoration);
   padding-left: 0.58em;
-}
-:root[data-scene='reading-room'] .scene-front {
-  box-shadow: inset 0 -7px 0 #6e5136;
 }
 :root[data-scene='reading-room'] .scene-moving {
   transform-origin: 50% 100%;
@@ -23,160 +84,39 @@
   --drift: engraving-flame;
   --tempo: 4s;
 }
-:root[data-scene='letterpress'] .scene-shelf-art {
-  background: var(--mount);
-  color: #f6cab0;
-}
 :root[data-scene='letterpress'] .scene-moving {
   stroke-width: 2.4;
 }
 :root[data-scene='green-terminal'] .scene-engraving {
   stroke-linecap: square;
 }
-:root[data-scene='green-terminal'] .scene-front {
-  box-shadow: inset 0 -3px #82906c;
-}
-:root[data-scene='piano-noir'] .scene-trim {
-  height: 18px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 11px, #211d1c 11px 17px, transparent 17px 23px)
-      top / 100% 60% no-repeat,
-    repeating-linear-gradient(90deg, #f5ead7 0 19px, #282222 19px 20px);
-}
-:root[data-scene='piano-noir'] .scene-picture {
-  clip-path: ellipse(91% 115% at 90% 70%);
-}
 :root[data-scene='bocchi-live'] {
-  --mount: #491b3c;
-  --mount-ink: #fff2ce;
   --drift: engraving-meter;
   --tempo: 1.7s;
-  --scene-focus: 50% 34%;
-}
-:root[data-scene='bocchi-live'] .scene-trim {
-  height: 5px;
-  background: #f1ca55;
-  transform: rotate(-2deg) scaleX(1.1);
-  transform-origin: bottom right;
-}
-:root[data-scene='bocchi-live'] .scene-shelf-art {
-  color: #ffedbf;
-  background: #491b3c;
 }
 :root[data-scene='eva-twilight'] {
-  --mount: #33233d;
-  --mount-ink: #f1ae62;
   --tempo: 6s;
-  --scene-focus: 50% 38%;
-}
-:root[data-scene='eva-twilight'] .scene-picture {
-  border: 0;
-  border-radius: 0;
-  clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
-}
-:root[data-scene='eva-twilight'] .scene-trim {
-  inset: auto 0 0 64%;
-  width: auto;
-  height: 10px;
-  background: repeating-linear-gradient(120deg, #dd8e42 0 10px, #241c29 10px 18px);
-}
-:root[data-scene='chiikawa-picnic'] .scene-front {
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 14px, #c7878d38 14px 28px),
-    repeating-linear-gradient(90deg, transparent 0 14px, #c7878d38 14px 28px);
-}
-:root[data-scene='chiikawa-picnic'] .scene-picture {
-  border-radius: 36% 32% 36% 28% / 22% 40% 25% 30%;
-  transform: rotate(-2deg);
 }
 :root[data-scene='star-post'] {
-  --mount: #1c2e52;
-  --mount-ink: #ffdb94;
   --drift: engraving-glimmer;
 }
-:root[data-scene='star-post'] .scene-trim {
-  inset: auto 0 0;
-  height: 6px;
-  background: repeating-linear-gradient(
-    128deg,
-    #b36c60 0 12px,
-    #f4e4c5 12px 22px,
-    #536c83 22px 34px,
-    #f4e4c5 34px 44px
-  );
-}
-:root[data-scene='melon-soda'] .scene-front {
-  background: repeating-linear-gradient(100deg, #23585b 0 16px, #285e60 16px 32px);
-}
 :root[data-scene='genshin-windrise'] {
-  --mount: #284f48;
-  --mount-ink: #f0e9c0;
   --drift: engraving-turn;
   --tempo: 18s;
 }
-:root[data-scene='genshin-windrise'] .scene-picture {
-  inset: 0 0 0 35%;
-  border-radius: 40% 0 0 0 / 80% 0 0 0;
-}
 :root[data-scene='astral-express'] {
-  --mount: #232744;
-  --mount-ink: #f0d69d;
   --drift: engraving-sail;
 }
-:root[data-scene='astral-express'] .scene-picture {
-  border-width: 6px;
-  border-radius: 26px 26px 10px 10px;
-}
-:root[data-scene='astral-express'] .scene-trim {
-  inset: auto 0 0;
-  height: 7px;
-  background: repeating-linear-gradient(90deg, #ad9572 0 2px, transparent 2px 23px);
-}
 :root[data-scene='honkai-valkyrie'] {
-  --mount: #e0e6f2;
-  --mount-ink: #334366;
   --drift: engraving-wing;
-  --scene-focus: 55% 33%;
-}
-:root[data-scene='honkai-valkyrie'] .scene-picture {
-  inset: 0 0 0 33%;
-  border: 0;
-  clip-path: polygon(17% 0, 100% 0, 100% 100%, 0 100%);
-}
-:root[data-scene='honkai-valkyrie'] .scene-front figcaption {
-  inset: 0 auto 0 0;
-}
-:root[data-scene='honkai-valkyrie'] .scene-picture::after {
-  display: none;
 }
 :root[data-scene='kirby-dreamland'] {
-  --mount: #eadced;
-  --mount-ink: #633455;
   --drift: engraving-hop;
   --tempo: 3.4s;
 }
-:root[data-scene='kirby-dreamland'] .scene-picture {
-  inset: 8px 40% -10px 4%;
-  border-radius: 100px 100px 0 0;
-  border: 5px solid #fff2d1;
-}
-:root[data-scene='kirby-dreamland'] .scene-trim {
-  top: auto;
-  height: 12px;
-  background: radial-gradient(ellipse at bottom, #fff2d1 63%, transparent 66%) bottom / 36px 13px
-    repeat-x;
-}
 :root[data-scene='pumpkin-farm'] {
-  --mount: #3c3326;
-  --mount-ink: #f9cb81;
   --drift: engraving-sprout;
   --tempo: 4s;
-}
-:root[data-scene='pumpkin-farm'] .scene-front {
-  border: 6px ridge #90734a;
-}
-:root[data-scene='pumpkin-farm'] .scene-trim {
-  background: repeating-linear-gradient(90deg, #dbb477 0 8px, #73523c 8px 16px);
 }
 :root[data-scene='pumpkin-farm'] .scene-engraving {
   shape-rendering: crispEdges;
@@ -184,245 +124,24 @@
 :root[data-scene='pumpkin-farm'] .scene-moving {
   animation-timing-function: steps(3, end);
 }
-:root[data-scene='tuscan-evening'] {
-  --mount: #653921;
-  --scene-focus: 50% 56%;
-}
-:root[data-scene='tuscan-evening'] .scene-front {
-  margin: 12px 2.6cqw 0;
-  border: 6px solid #f5e8cd;
-  box-shadow: 0 1px 2px #50362b55;
-}
 :root[data-scene='misty-li-river'] {
-  --mount: #27464e;
-  --scene-focus: center 62%;
   --drift: engraving-sail;
   --tempo: 11s;
 }
-:root[data-scene='misty-li-river'] .scene-picture {
-  inset: -35% -4% 0 13%;
-  border-radius: 50% 50% 5% 5% / 60% 60% 4% 4%;
-}
-:root[data-scene='misty-li-river'] .scene-front figcaption {
-  border: 0;
-  background: none;
-  color: #f7efdc;
-  left: 4%;
-}
 :root[data-scene='cedar-rain'] {
-  --mount: #1a3830;
-  --mount-ink: #dce5be;
   --drift: engraving-rain;
   --tempo: 3.8s;
 }
-:root[data-scene='cedar-rain'] .scene-picture {
-  inset: 0 0 0 36%;
-  border: 0;
-  border-radius: 0;
-  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%);
-}
-:root[data-scene='cedar-rain'] .scene-front figcaption {
-  border-block: 1px solid #96b09c5c;
-}
 :root[data-scene='arctic-aurora'] {
-  --mount: #132e47;
-  --mount-ink: #cee8e6;
   --drift: engraving-wave;
-  --scene-focus: 50% 47%;
-}
-:root[data-scene='arctic-aurora'] .scene-front figcaption {
-  inset: 12px 3% auto auto;
-  background: #112b43;
-  border-radius: 50% 50% 4px 4px;
-  padding: 10px 15px;
-  flex-direction: column;
 }
 :root[data-scene='dune-sunset'] {
-  --mount: #702f1e;
-  --mount-ink: #ffe3b0;
   --drift: engraving-sail;
-  --scene-focus: 50% 53%;
   --tempo: 12s;
 }
-:root[data-scene='dune-sunset'] .scene-picture {
-  clip-path: ellipse(88% 105% at 68% -8%);
-}
-:root[data-scene='dune-sunset'] .scene-front figcaption {
-  inset: auto auto 3px 3%;
-  background: transparent;
-}
-@container desk (min-width:900px) {
-  :root[data-scene='arctic-aurora'] .scene-ground {
-    background: var(--skin-art) center / cover;
-  }
-  :root[data-scene='arctic-aurora'] .scene-front {
-    background: transparent;
-    border-bottom: 0;
-  }
-  :root[data-scene='arctic-aurora'] .scene-art {
-    background: none;
-  }
-  :root[data-scene='arctic-aurora'] .manuscript {
-    width: 78%;
-    margin-right: 4%;
-  }
-}
-:root[data-scene] .is-focused .scene-front {
-  display: none;
-}
-:root[data-scene] .is-focused .scene-ground {
-  background: var(--paper);
-}
-:root[data-scene] .is-focused .manuscript {
-  margin-inline: auto;
-  border: 0;
-  box-shadow: none;
-}
-@container desk (max-width:599px) {
-  .scene-front {
-    height: clamp(100px, 16vh, 140px);
-  }
-  .scene-front figcaption {
-    font-size: clamp(14px, 3.8cqw, 20px);
-  }
-  .scene-front figcaption .scene-engraving {
-    max-height: 42px;
-  }
-  :root[data-scene] .manuscript {
-    width: calc(100% - 14px);
-    padding-inline: clamp(20px, 6cqw, 32px);
-  }
-  :root[data-binding='scroll'] .scene-front figcaption {
-    inset: 5px auto auto 4%;
-    padding: 4px;
-    font-size: 16px;
-  }
-}
-@media (max-height: 570px) {
-  .scene-front {
-    height: 90px;
-  }
-  .scene-shelf-art {
-    display: none;
-  }
-}
-@media print {
-  .scene-front,
-  .scene-ground,
-  .scene-shelf-button {
-    display: none;
-  }
-}
-/* On a broad desk these bindings use the depth of the window. Narrow desks
-   keep a horizontal frontispiece so the document always has room to wrap. */
-@container desk (min-width:840px) {
-  :root:is(
-      [data-scene='reading-room'],
-      [data-scene='cedar-rain'],
-      [data-scene='astral-express'],
-      [data-scene='tuscan-evening']
-    )
-    .app:not(.is-focused)
-    .canvas {
-    display: grid;
-    grid-template-columns: minmax(168px, 24%) minmax(0, 1fr);
-    align-items: start;
-  }
-  :root:is(
-      [data-scene='reading-room'],
-      [data-scene='cedar-rain'],
-      [data-scene='astral-express'],
-      [data-scene='tuscan-evening']
-    )
-    .scene-front {
-    grid-row: 1;
-    grid-column: 1;
-    position: sticky;
-    top: 0;
-    margin: 0;
-    height: calc(100dvh - 170px);
-  }
-  :root:is(
-      [data-scene='reading-room'],
-      [data-scene='cedar-rain'],
-      [data-scene='astral-express'],
-      [data-scene='tuscan-evening']
-    )
-    .app:not(.is-focused)
-    .manuscript {
-    grid-row: 1;
-    grid-column: 2;
-    width: calc(100% - 16px);
-    margin: 0 auto;
-    padding-inline: clamp(26px, 4.5cqw, 60px);
-  }
-  :root[data-scene='reading-room'] .scene-picture {
-    inset: 16px 10px 25%;
-    border-radius: 50% 50% 0 0 / 16% 16% 0 0;
-  }
-  :root[data-scene='reading-room'] .scene-front figcaption {
-    inset: auto 6% 2%;
-    width: auto;
-    height: 21%;
-    font-size: 22px;
-  }
-  :root[data-scene='cedar-rain'] .scene-picture {
-    inset: 0 0 15%;
-    clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
-  }
-  :root[data-scene='cedar-rain'] .scene-front figcaption {
-    inset: auto 4% 3%;
-    width: auto;
-    height: 15%;
-    font-size: 22px;
-    border: 0;
-  }
-  :root:is([data-scene='astral-express'], [data-scene='tuscan-evening'])
-    .app:not(.is-focused)
-    .canvas {
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 25%);
-  }
-  :root:is([data-scene='astral-express'], [data-scene='tuscan-evening']) .scene-front {
-    grid-column: 2;
-  }
-  :root:is([data-scene='astral-express'], [data-scene='tuscan-evening'])
-    .app:not(.is-focused)
-    .manuscript {
-    grid-column: 1;
-  }
-  :root[data-scene='astral-express'] .scene-picture {
-    inset: 4% 7% 29%;
-    border-radius: 90px 90px 22px 22px;
-  }
-  :root[data-scene='astral-express'] .scene-front figcaption {
-    inset: auto 7% 3%;
-    width: auto;
-    height: 22%;
-    font-size: 21px;
-  }
-  :root[data-scene='tuscan-evening'] .scene-front {
-    border-width: 10px 8px 14px;
-  }
-  :root[data-scene='tuscan-evening'] .scene-front figcaption {
-    inset: auto 5% 3%;
-    flex-direction: column;
-    text-align: center;
-    font-size: 20px;
-  }
-}
-:root[data-binding='scroll'] .scene-front figcaption {
-  display: block;
-  writing-mode: horizontal-tb;
-}
-:root[data-binding='scroll'] .scene-front figcaption span {
-  display: block;
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  letter-spacing: 0.09em;
-}
-:root[data-binding='scroll'] .scene-front figcaption::after {
-  display: block;
-  margin: 8px auto 2px;
+:root[data-scene='arctic-aurora'] .manuscript {
+  width: 78%;
+  margin-right: 4%;
 }
 :root[data-binding='scroll'] .outline-level {
   font-family: Georgia, serif;
@@ -435,30 +154,13 @@
   border-left: 3px double var(--edge);
   margin-left: 12px;
 }
-:root[data-scene='letterpress'] .scene-ground {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 13px, var(--edge) 13px 14px), var(--mat);
-}
 :root[data-scene='letterpress'] .outline-level {
   border-bottom: 2px solid var(--skin-decoration);
   border-radius: 0;
 }
-:root[data-scene='green-terminal'] .scene-ground {
-  background: #354334;
-}
-:root[data-scene='green-terminal'] :is(.tree-heading, .scene-shelf-art, .outline header) {
-  background: var(--mount);
-  color: var(--mount-ink);
-}
 :root[data-scene='green-terminal'] .manuscript {
   border: 5px ridge var(--edge);
   border-radius: 14px 14px 0 0;
-}
-:root[data-scene='green-terminal'] :is(.tree-heading, .outline header) .icon-button {
-  color: var(--mount-ink);
-}
-:root[data-scene='green-terminal'] :is(.tree-heading, .outline header) .icon-button:hover {
-  background: #ffffff20;
 }
 :root[data-scene='green-terminal'] .moye-editor h2 {
   border-bottom: 1px dashed var(--accent);
@@ -469,40 +171,10 @@
 :root[data-scene='eva-twilight'] .outline header {
   border-top: 4px solid var(--skin-decoration);
 }
-:root[data-scene='piano-noir'] .scene-ground {
-  background:
-    repeating-linear-gradient(
-      0deg,
-      var(--edge) 0 1px,
-      transparent 1px 6px,
-      var(--edge) 6px 7px,
-      transparent 7px 12px,
-      var(--edge) 12px 13px,
-      transparent 13px 18px,
-      var(--edge) 18px 19px,
-      transparent 19px 24px,
-      var(--edge) 24px 25px,
-      transparent 25px 84px
-    ),
-    var(--mat);
-}
-:root[data-scene='bocchi-live'] .scene-ground {
-  background: repeating-linear-gradient(
-    -24deg,
-    var(--mat) 0 26px,
-    var(--edge) 26px 28px,
-    var(--side) 28px 32px
-  );
-}
 :root[data-scene='bocchi-live'] .moye-editor h2 {
   width: fit-content;
   padding-right: 1em;
   border-bottom: 4px solid var(--skin-decoration);
-}
-:root[data-scene='chiikawa-picnic'] .scene-ground {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 10px, #bb85852b 10px 20px),
-    repeating-linear-gradient(0deg, transparent 0 10px, #bb85852b 10px 20px), var(--side);
 }
 :root[data-scene='star-post'] .manuscript {
   border-inline: 6px solid transparent;
@@ -519,17 +191,6 @@
   border-radius: 26px 26px 0 0;
   border-top: 4px double var(--edge);
 }
-:root[data-scene='genshin-windrise'] .scene-ground {
-  background-color: var(--mount);
-}
-:root[data-scene='honkai-valkyrie'] .scene-ground {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--mat) 0 35px,
-    var(--edge) 35px 37px,
-    var(--side) 37px 47px
-  );
-}
 :root[data-scene='honkai-valkyrie'] .outline-level {
   border-radius: 0;
   transform: skewX(-8deg);
@@ -543,28 +204,4 @@
 }
 :root[data-scene='pumpkin-farm'] .scene-shelf-button {
   border: 3px ridge var(--edge);
-}
-:root[data-scene='misty-li-river'] .scene-picture {
-  inset: -26% -8% 0 18%;
-}
-:root[data-scene='dune-sunset'] .scene-ground {
-  background: repeating-linear-gradient(
-    170deg,
-    var(--mat) 0 24px,
-    var(--edge) 24px 25px,
-    var(--side) 25px 32px
-  );
-}
-:root[data-scene='dune-sunset'] .scene-front figcaption {
-  background: var(--mount);
-  border-radius: 0 16px 0 0;
-}
-:root[data-scene='honkai-valkyrie'] {
-  --scene-focus: 60% 23%;
-}
-:root[data-scene='kirby-dreamland'] {
-  --scene-focus: 56% 36%;
-}
-[data-skin-animate='true'] .scene-front {
-  animation: var(--reveal) 0.26s ease-out;
 }

@@ -1,139 +1,86 @@
-/* Frames are outside the editor tree. The art is local and only the selected
-   scene paints at workspace scale. Chrome uses the user's light/dark palette. */
+/* A single registered image runs underneath the bars, tree, margins and page.
+   No background attachment to the scrolling document, and no copied 4K layers. */
 :where(:root[data-scene]) {
-  --mat: color-mix(in srgb, var(--skin-side) 90%, var(--skin-decoration));
-  --edge: color-mix(in srgb, var(--skin-decoration) 40%, var(--skin-side));
-  --mount: #272c28;
-  --mount-ink: #f4eedc;
-  --scene-focus: 50% 46%;
+  --edge: color-mix(in srgb, var(--ink) 18%, transparent);
   --casing: 1px solid var(--edge);
-  --paper-edge: 1px solid var(--edge);
   --drift: engraving-float;
   --tempo: 7s;
   --reveal: scene-unfold;
+  --scene-tone: color-mix(in srgb, var(--paper) 80%, var(--side));
+  --chrome-wash: color-mix(in srgb, var(--scene-tone) 78%, transparent);
+}
+:root[data-scene] .app {
+  position: relative;
+  isolation: isolate;
+}
+.scene-paint {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--scene-tone) var(--scene-art, none) center / cover no-repeat;
+}
+[data-skin-animate='true'] .scene-paint {
+  animation: var(--reveal) 320ms ease-out both;
 }
 :root[data-scene] .sidebar::before {
   display: none;
 }
+:root[data-scene]
+  :is(.tabbar, .document-bar, .format-bar, .statusbar, .sidebar, .outline, .assistant-slot) {
+  background-color: var(--chrome-wash);
+  border-color: var(--edge);
+}
 :root[data-scene] .brand-row {
-  background: var(--mount);
-  color: var(--mount-ink);
-  border-bottom: 3px solid var(--skin-decoration);
-}
-:root[data-scene] .brand-row :is(.brand, .icon-button) {
-  color: inherit;
-}
-:root[data-scene] .brand-row .icon-button:hover {
-  background: #ffffff20;
-}
-:root[data-scene] .brand em {
-  color: inherit;
-  opacity: 0.74;
-}
-:root[data-scene] .tabbar {
-  border-bottom: var(--casing);
+  border-color: var(--edge);
 }
 :root[data-scene] .format-bar {
-  background: var(--paper);
   position: relative;
   z-index: 2;
 }
-:root[data-scene] :is(.outline header, .statusbar) {
-  border-color: var(--edge);
-}
-:root[data-scene] .outline nav button.selected {
-  box-shadow: inset 3px 0 var(--accent);
-}
-:root[data-scene] .statusbar {
-  background: var(--side);
+:root[data-scene] .main {
+  background: transparent;
 }
 :root[data-scene] .paper-area {
-  position: relative;
-  isolation: isolate;
   container: desk / inline-size;
-}
-.scene-ground {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--mat);
-  pointer-events: none;
+  position: relative;
 }
 :root[data-scene] .canvas {
-  scrollbar-color: var(--edge) var(--mat);
+  background-color: color-mix(in srgb, var(--scene-tone) 60%, transparent);
+  scrollbar-color: var(--edge) transparent;
 }
 :root[data-scene] .manuscript {
   position: relative;
-  width: calc(100% - clamp(22px, 5.2cqw, 76px));
+  width: calc(100% - clamp(20px, 6cqw, 84px));
   max-width: 950px;
-  padding: clamp(24px, 4.5cqw, 48px) clamp(26px, 6cqw, 86px) 100px;
-  border-inline: var(--paper-edge);
-  background-color: var(--paper);
-  background-image: var(--skin-page-pattern, none);
-  background-size: var(--skin-pattern-size, auto);
+  padding: clamp(25px, 4.5cqw, 50px) clamp(23px, 5.4cqw, 72px) 100px;
+  border-inline: var(--casing);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--scene-tone) 38%, transparent),
+    color-mix(in srgb, var(--scene-tone) 12%, transparent) 70%,
+    transparent
+  );
 }
 :root[data-scene] .moye-editor h1 {
   font-size: clamp(1.8rem, 3.8cqw, 2.65rem);
   line-height: 1.32;
 }
+:root[data-scene] :is(.moye-editor, .moye-source) {
+  text-shadow: 0 0 3px var(--paper);
+}
+:root[data-scene] .moye-editor :is(pre, th, td, blockquote) {
+  background-color: color-mix(in srgb, var(--scene-tone) 71%, transparent);
+}
 :root[data-scene] .moye-editor pre {
   border: var(--casing);
-  background: var(--side);
-}
-:root[data-scene] .moye-editor th {
-  background: var(--side);
-  color: var(--ink);
-}
-:root[data-scene] :is(.popover, .modal) {
-  border-color: var(--edge);
 }
 :root[data-scene] .empty-main {
-  background: var(--paper) var(--skin-art) center top / 100% clamp(56px, 20vh, 165px) no-repeat;
-  padding-top: clamp(56px, 20vh, 165px);
+  background: var(--chrome-wash);
 }
-.scene-front {
-  height: clamp(148px, 22vh, 225px);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin: 0;
-  background: var(--mount);
-  color: var(--mount-ink);
-  border-bottom: var(--casing);
-  pointer-events: none;
-}
-.scene-picture,
-.scene-art,
-.scene-trim {
-  position: absolute;
-  inset: 0;
-}
-.scene-picture {
-  overflow: hidden;
-}
-.scene-art {
-  background: var(--skin-art) var(--scene-focus) / cover no-repeat;
-}
-.scene-front figcaption {
-  margin: 0;
-  position: absolute;
-  inset: 0 auto 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  width: 31%;
-  color: var(--mount-ink);
-  background: var(--mount);
-  font:
-    600 clamp(19px, 3.2cqw, 38px) / 1.25 'STZhongsong',
-    'SimSun',
-    Georgia,
-    serif;
-  text-align: center;
-  text-wrap: balance;
+:root[data-scene] .outline nav button.selected {
+  box-shadow: inset 3px 0 var(--accent);
 }
 .scene-engraving {
   display: block;
@@ -152,23 +99,33 @@
   order: 1;
   flex: none;
   display: block;
-  position: relative;
   margin: 12px 14px;
   padding: 0;
+  color: var(--ink);
+  text-align: left;
   border: var(--casing);
   overflow: hidden;
-  color: var(--accent);
-  text-align: left;
+  background: color-mix(in srgb, var(--scene-tone) 54%, transparent);
 }
 .scene-shelf-art {
   display: grid;
-  place-items: center;
-  height: clamp(46px, 9vh, 84px);
-  background: var(--side);
+  grid-template-columns: minmax(40px, 0.85fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(48px, 8.5vh, 80px);
+  padding: 6px 10px;
+  gap: 8px;
+}
+.scene-shelf-art strong {
+  font:
+    650 15px/1.5 'STZhongsong',
+    'SimSun',
+    serif;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .scene-shelf-art .scene-engraving {
-  width: 122px;
-  height: 100%;
+  width: 100%;
+  color: var(--accent);
 }
 .scene-shelf-label {
   display: flex;
@@ -177,237 +134,25 @@
   padding: 7px 10px;
   font-size: 12px;
   border-top: var(--casing);
-  background: var(--paper);
-  color: var(--ink);
 }
 .scene-shelf-label svg:last-child {
   margin-left: auto;
 }
-:root:root[data-binding='scroll'] {
-  --mount: #263b32;
-  --mount-ink: #f7edcb;
-  --drift: engraving-sail;
+@media (max-width: 819px) {
+  :root[data-scene] :is(.sidebar, .outline, .assistant-slot) {
+    /* Fly-outs sit above the document. Paint the same registered image here to exclude text behind them. */
+    background:
+      linear-gradient(var(--chrome-wash), var(--chrome-wash)),
+      var(--scene-art) center / cover fixed,
+      var(--paper);
+  }
+  :root[data-scene] .manuscript {
+    width: calc(100% - 16px);
+    padding-inline: clamp(14px, 4cqw, 30px);
+  }
 }
-:root[data-binding='scroll'] .scene-front {
-  border-block: 5px double #665f48;
-}
-:root[data-binding='scroll'] .scene-front figcaption {
-  inset: 10px auto auto 4.8%;
-  width: auto;
-  padding: 11px 6px;
-  color: #302d22;
-  background: #f9efcc;
-  writing-mode: vertical-rl;
-  font-size: clamp(21px, 3.2cqw, 30px);
-  letter-spacing: 0.1em;
-  border: 3px double #7d7052;
-}
-:root[data-binding='scroll'] .scene-front .scene-engraving {
-  display: none;
-}
-:root[data-binding='scroll'] .scene-front figcaption::after {
-  content: '';
-  width: 10px;
-  height: 11px;
-  background: #a44025;
-  outline: 1px solid #a44025;
-  outline-offset: 2px;
-}
-:root[data-binding='scroll'] .manuscript {
-  border-inline: 4px double var(--edge);
-}
-:root[data-binding='scroll'] .moye-editor blockquote {
-  border-left: 2px solid var(--skin-decoration);
-  font-family: 'SimSun', serif;
-}
-:root[data-binding='scroll'] .scene-picture {
-  inset: 0 9px;
-}
-:root[data-binding='folio'] {
-  --mount: #293329;
-  --mount-ink: #efe0b1;
-  --casing: 3px double var(--edge);
-}
-:root[data-binding='folio'] .scene-picture {
-  inset: 9px 15px 0 35%;
-  border-radius: 100% 100% 0 0 / 55% 55% 0 0;
-  border: 3px double #c1ab75;
-}
-:root[data-binding='folio'] .scene-front figcaption {
-  inset: 8% auto 8% 2%;
-  border-block: 3px double #c1ab757a;
-}
-:root[data-binding='folio'] .scene-front .scene-engraving {
-  height: 55%;
-}
-:root[data-binding='folio'] .manuscript {
-  box-shadow:
-    5px 0 0 -2px var(--paper),
-    6px 0 var(--edge);
-}
-:root[data-binding='folio'] .moye-editor blockquote {
-  border: var(--casing);
-  padding: 12px 18px;
-}
-:root[data-binding='press'] {
-  --mount: #442c21;
-  --mount-ink: #ffead4;
-  --drift: engraving-register;
-  --reveal: scene-step;
-}
-:root[data-binding='press'] .scene-front {
-  margin: 12px 2.6cqw 0;
-  border: 4px solid var(--mount);
-}
-:root[data-binding='press'] .scene-picture {
-  inset: 0 31% 0 0;
-}
-:root[data-binding='press'] .scene-front figcaption {
-  inset: 0 0 0 auto;
-  border-left: 6px double var(--mount-ink);
-  text-align: left;
-}
-:root[data-binding='press'] .scene-trim {
-  inset: auto 0 0;
-  height: 6px;
-  background: repeating-linear-gradient(90deg, var(--mount-ink) 0 2px, var(--mount) 2px 8px);
-}
-:root[data-binding='press'] .moye-editor h1 {
-  border-block: 4px double var(--accent);
-  padding-block: 0.22em;
-}
-:root[data-binding='press'] :is(.modal, .popover, .file-row, .tab) {
-  border-radius: 0;
-}
-:root[data-binding='console'] {
-  --mount: #18291e;
-  --mount-ink: #d2ed9a;
-  --drift: engraving-scan;
-  --reveal: scene-scan;
-}
-:root[data-binding='console'] .scene-front {
-  border: 7px solid var(--mount);
-}
-:root[data-binding='console'] .scene-front figcaption {
-  inset: 0 0 0 auto;
-  font:
-    650 clamp(18px, 2.5cqw, 30px) / 1.22 Consolas,
-    'Microsoft YaHei UI',
-    sans-serif;
-}
-:root[data-binding='console'] .scene-picture {
-  inset: 0 31% 0 0;
-  border-radius: 14px / 32px;
-  border: 1px solid #8baa69;
-}
-:root[data-binding='console'] .scene-picture::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, transparent 0 3px, #06150439 3px 4px);
-}
-:root[data-binding='console'] .scene-trim {
-  inset: 6px 6px auto auto;
-  width: 28px;
-  height: 5px;
-  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);
-}
-:root[data-binding='console'] :is(.outline, .statusbar, .popover, .tab) {
-  border-radius: 0;
-  border-color: var(--edge);
-}
-:root[data-binding='console'] .moye-editor pre {
-  border-left: 4px solid var(--accent);
-  border-radius: 0;
-}
-:root[data-binding='stage'] {
-  --mount: #1f1b1c;
-  --mount-ink: #f8e9cf;
-  --drift: engraving-beat;
-}
-:root[data-binding='stage'] .scene-front figcaption {
-  width: 36%;
-  padding: 10px 4% 16px 2%;
-}
-:root[data-binding='stage'] .scene-picture {
-  inset: 0 0 0 27%;
-  clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%);
-  z-index: 1;
-}
-:root[data-binding='stage'] .scene-trim {
-  inset: auto 0 0;
-  height: 10px;
-  z-index: 2;
-  background: repeating-linear-gradient(90deg, #fbf4db 0 15px, #231e20 15px 18px);
-}
-:root[data-binding='stage'] .moye-editor h2 {
-  border-bottom: 4px double var(--edge);
-}
-:root[data-binding='postcard'] {
-  --mount: #f5e4cb;
-  --mount-ink: #523e35;
-  --drift: engraving-sway;
-}
-:root[data-binding='postcard'] .scene-picture {
-  inset: 10px 6% 10px 41%;
-  transform: rotate(2deg);
-  border: 6px solid #fff8e5;
-  box-shadow: 2px 3px #50332135;
-}
-:root[data-binding='postcard'] .scene-front figcaption {
-  inset: 0 auto 0 4%;
-  background: transparent;
-}
-:root[data-binding='postcard'] .scene-front {
-  background-color: var(--mount);
-  background-image: repeating-linear-gradient(0deg, transparent 0 17px, #a8886030 17px 18px);
-}
-:root[data-binding='postcard'] .manuscript {
-  border-top: 2px dashed var(--edge);
-}
-:root[data-binding='postcard'] .moye-editor blockquote {
-  border: 1px dashed var(--accent);
-  border-radius: 8px;
-}
-:root[data-binding='portal'] {
-  --mount: #194d50;
-  --mount-ink: #e4f8db;
-  --drift: engraving-rise;
-}
-:root[data-binding='portal'] .scene-front {
-  border-block: 4px double var(--mount-ink);
-}
-:root[data-binding='portal'] .scene-picture {
-  inset: 9px 38% 9px 4%;
-  border: 4px double var(--mount-ink);
-  border-radius: 999px;
-}
-:root[data-binding='portal'] .scene-front figcaption {
-  inset: 0 4% 0 auto;
-  background: transparent;
-}
-:root[data-binding='portal'] .moye-editor blockquote {
-  border-radius: 0 24px 24px 0;
-}
-:root[data-binding='landscape'] {
-  --mount: #473c2c;
-  --mount-ink: #fff0c6;
-  --drift: engraving-sway;
-}
-:root[data-binding='landscape'] .scene-front figcaption {
-  inset: auto auto 14px 3%;
-  width: auto;
-  flex-direction: row;
-  padding: 6px 14px;
-  font-size: clamp(17px, 2.6cqw, 27px);
-}
-:root[data-binding='landscape'] .scene-front .scene-engraving {
-  width: 52px;
-}
-:root[data-binding='landscape'] .scene-front {
-  border-bottom: 6px solid var(--mount);
-}
-:root[data-binding='landscape'] .moye-editor h2 {
-  text-decoration: none;
-  border-bottom: 1px solid var(--edge);
+@media (forced-colors: active), print {
+  .scene-paint {
+    display: none;
+  }
 }

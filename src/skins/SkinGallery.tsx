@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { scenes } from './scenes';
 import { Engraving } from './Scene';
 import { Bold, Check, ChevronDown, Download, Italic, Quote, Trash2, Upload } from 'lucide-react';
-import { useAppearance } from './appearance';
+import { sceneArtwork, useAppearance } from './appearance';
 import { builtInSkins } from './catalog';
 import { downloadSkin, importSkin, removeSkin, selectSkin, setMotion } from './client';
 import type { Skin } from './types';
@@ -142,10 +142,11 @@ export default function SkinGallery() {
   async function applySkin(skin: Skin) {
     if (skin.id === active.id) return;
     const picture = new Image();
-    if (skin.art) picture.src = skin.art;
+    const artwork = sceneArtwork(skin);
+    if (artwork) picture.src = artwork;
     const [next] = await Promise.all([
       selectSkin(skin.id),
-      skin.art && picture.decode().catch(() => undefined),
+      artwork && picture.decode().catch(() => undefined),
     ]);
     if (document.startViewTransition && document.documentElement.dataset.skinAnimate === 'true') {
       const change = document.startViewTransition(() => flushSync(() => adopt(next)));

@@ -40,6 +40,61 @@ export default function TypingFeedback() {
   const layer = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    if (active.scene !== 'bocchi-live' || !library.motionEnabled) return;
+    const cursor = document.createElement('i');
+    cursor.className = 'guitar-pointer';
+    cursor.setAttribute('aria-hidden', 'true');
+    let frame = 0;
+    let x = 0,
+      y = 0;
+    let strings: Animation | undefined;
+    function hide() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      strings?.cancel();
+      cursor.remove();
+    }
+    function move(event: PointerEvent) {
+      if (
+        event.pointerType !== 'mouse' ||
+        document.documentElement.dataset.skinAnimate !== 'true' ||
+        !(event.target instanceof Element) ||
+        !event.target.closest('.moye-editor, textarea.moye-source') ||
+        event.target.closest('a, button, [contenteditable="false"]')
+      )
+        return hide();
+      x = event.clientX - 2;
+      y = event.clientY - 15;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!cursor.isConnected) document.body.append(cursor);
+        cursor.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+        if (strings?.playState !== 'running') {
+          strings = cursor.animate(
+            [
+              { transform: 'rotate(-51deg) scaleY(1)' },
+              { transform: 'rotate(-51deg) scaleY(2.8)' },
+            ],
+            { duration: 65, iterations: 4, direction: 'alternate', pseudoElement: '::after' },
+          );
+        }
+      });
+    }
+    document.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', hide);
+    document.addEventListener('keydown', hide);
+    window.addEventListener('blur', hide);
+    return () => {
+      document.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', hide);
+      document.removeEventListener('keydown', hide);
+      window.removeEventListener('blur', hide);
+      hide();
+    };
+  }, [active.scene, library.motionEnabled]);
+
+  useEffect(() => {
     const host = layer.current;
     if (!host || !library.motionEnabled || (typing === 'none' && press === 'none')) return;
     const root = document.documentElement;

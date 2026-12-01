@@ -1,6 +1,5 @@
-/* Light and weather stay inside the picture aperture. Each effect is a single
-   composited layer; the editor and its scrolling surface never animate. */
-.scene-picture::before {
+/* The atmosphere shares the stationary painting underneath all four surfaces. */
+.scene-paint::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -10,15 +9,15 @@
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
-[data-skin-animate='true'] .scene-picture::before {
+[data-skin-animate='true'] .scene-paint::before {
   animation-name: var(--weather, none);
 }
-:root:is([data-scene='reading-room'], [data-scene='piano-noir']) .scene-picture::before {
+:root:is([data-scene='reading-room'], [data-scene='piano-noir']) .scene-paint::before {
   inset: 4% 12% 8% 16%;
   background: radial-gradient(ellipse at 60% 42%, #ffcf7e30, transparent 64%);
   --weather: lamplight;
 }
-:root[data-scene='bocchi-live'] .scene-picture::before {
+:root[data-scene='bocchi-live'] .scene-paint::before {
   inset: -30% 5% -20% 45%;
   background: linear-gradient(151deg, #fff0ab55, transparent 75%);
   clip-path: polygon(35% 0, 44% 0, 85% 100%, 0 100%);
@@ -26,7 +25,7 @@
   --weather: stage-light;
   --weather-period: 7s;
 }
-:root:is([data-scene='green-terminal'], [data-scene='honkai-valkyrie']) .scene-picture::before {
+:root:is([data-scene='green-terminal'], [data-scene='honkai-valkyrie']) .scene-paint::before {
   left: 0;
   right: 0;
   top: 32%;
@@ -35,11 +34,11 @@
   --weather: scope-line;
   --weather-period: 6s;
 }
-:root[data-scene='honkai-valkyrie'] .scene-picture::before {
+:root[data-scene='honkai-valkyrie'] .scene-paint::before {
   height: 38%;
   background: linear-gradient(132deg, transparent 46%, #e9f2ff60 49%, transparent 52%);
 }
-:root[data-scene='eva-twilight'] .scene-picture::before {
+:root[data-scene='eva-twilight'] .scene-paint::before {
   inset: 12% 10% auto auto;
   width: 33px;
   height: 28px;
@@ -47,7 +46,7 @@
   border-right: 1px solid #ffd792;
   --weather: target-track;
 }
-:root[data-scene='melon-soda'] .scene-picture::before {
+:root[data-scene='melon-soda'] .scene-paint::before {
   width: 8px;
   height: 8px;
   left: 44%;
@@ -60,7 +59,7 @@
   --weather: soda-lift;
   --weather-period: 5s;
 }
-:root:is([data-scene='astral-express'], [data-scene='star-post']) .scene-picture::before {
+:root:is([data-scene='astral-express'], [data-scene='star-post']) .scene-paint::before {
   width: 32px;
   height: 1px;
   top: 16%;
@@ -69,7 +68,7 @@
   --weather: meteor-trail;
   --weather-period: 12s;
 }
-:root[data-scene='kirby-dreamland'] .scene-picture::before {
+:root[data-scene='kirby-dreamland'] .scene-paint::before {
   width: 16px;
   height: 16px;
   top: 23%;
@@ -79,7 +78,7 @@
   --weather: lamplight;
   --weather-period: 4s;
 }
-:root[data-scene='cedar-rain'] .scene-picture::before {
+:root[data-scene='cedar-rain'] .scene-paint::before {
   inset: -12px;
   background-image: repeating-linear-gradient(
     110deg,
@@ -96,7 +95,7 @@
   --weather: cedar-shower;
   --weather-period: 2.8s;
 }
-:root[data-scene='arctic-aurora'] .scene-picture::before {
+:root[data-scene='arctic-aurora'] .scene-paint::before {
   inset: -10% 12% 44% 2%;
   background: linear-gradient(
     118deg,
@@ -110,13 +109,13 @@
   --weather: polar-light;
   --weather-period: 14s;
 }
-:root[data-scene='misty-li-river'] .scene-picture::before {
+:root[data-scene='misty-li-river'] .scene-paint::before {
   inset: 41% -8% 0;
   background: radial-gradient(ellipse at 50% 60%, #f0f6f887, transparent 61%);
   --weather: river-mist;
   --weather-period: 21s;
 }
-:root[data-scene='dune-sunset'] .scene-picture::before {
+:root[data-scene='dune-sunset'] .scene-paint::before {
   inset: 60% 6% 6%;
   background: repeating-linear-gradient(
     175deg,
@@ -305,12 +304,4 @@
   to {
     transform: skewX(9deg) scaleY(0.85);
   }
-}
-@keyframes scene-pan {
-  to {
-    transform: scale(1.035) translateX(-0.4%);
-  }
-}
-:root[data-binding='scroll'][data-skin-animate='true'] .scene-art {
-  animation: scene-pan 23s ease-in-out infinite alternate;
 }

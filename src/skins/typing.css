@@ -63,6 +63,68 @@
     transform: translate(10px, -13px) rotate(-40deg);
   }
 }
+:root[data-scene='bocchi-live'] :is(.moye-editor, .moye-source) {
+  cursor:
+    url('/skins/cursors/guitar.svg') 2 15,
+    text;
+}
+:root[data-scene='bocchi-live'] .skin-typing-fx {
+  width: 32px;
+  height: 32px;
+  background: url('/skins/cursors/guitar.svg') center/contain no-repeat;
+  clip-path: inset(0 0 0 4px);
+  box-shadow: none;
+  animation: guitar-pick 370ms ease-out both;
+}
+.guitar-pointer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  background: url('/skins/cursors/guitar.svg') center / contain no-repeat;
+}
+:root[data-skin-animate='true']
+  body:has(> .guitar-pointer)
+  :is(.moye-editor, textarea.moye-source) {
+  cursor: none;
+}
+:root:not([data-skin-animate='true']) .guitar-pointer {
+  display: none;
+}
+:root[data-scene='bocchi-live'] .skin-typing-fx::after,
+.guitar-pointer::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  width: 18px;
+  height: 2px;
+  border-block: 1px solid #fff5cd;
+  border-radius: 50%;
+  transform: rotate(-51deg);
+}
+:root[data-scene='bocchi-live'] .skin-typing-fx::after {
+  animation: guitar-string 78ms ease-in-out 4 alternate;
+}
+@keyframes guitar-string {
+  to {
+    transform: rotate(-51deg) scaleY(2.7);
+  }
+}
+@keyframes guitar-pick {
+  from {
+    transform: translate(2px, -22px) rotate(-9deg);
+  }
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(4px, -24px) rotate(4deg);
+  }
+}
 :root:not([data-skin-animate='true']) .skin-typing-layer {
   display: none;
 }

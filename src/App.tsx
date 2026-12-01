@@ -51,7 +51,7 @@ import { useWorkspace } from './app/useWorkspace';
 import { UpdateProvider } from './updates/UpdateProvider';
 import UpdateNotice from './updates/UpdateNotice';
 import { SkinProvider, SkinBackdrop, useAppearance } from './skins/appearance';
-import { Frontispiece } from './skins/Scene';
+import { ScenePainting } from './skins/Scene';
 import type { SkinTool } from './skins/types';
 import TypingFeedback from './skins/TypingFeedback';
 import './app/workspace.css';
@@ -494,6 +494,7 @@ function WorkspaceApp() {
         (panel ? 'has-panel' : '')
       }
     >
+      <ScenePainting />
       {!focused && (
         <>
           <div
@@ -791,7 +792,6 @@ function WorkspaceApp() {
                   aria-label={source ? 'Markdown 源码' : '文档编辑区'}
                   inert={!!d.draft}
                 >
-                  <Frontispiece />
                   <div className="manuscript">
                     <Editor
                       key={space?.root}
