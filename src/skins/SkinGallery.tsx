@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
+import { scenes } from './scenes';
+import { Engraving } from './Scene';
 import { Bold, Check, ChevronDown, Download, Italic, Quote, Trash2, Upload } from 'lucide-react';
 import { useAppearance } from './appearance';
 import { builtInSkins } from './catalog';
@@ -17,11 +20,25 @@ function coverStyle(skin: Skin): CSSProperties {
   } as CSSProperties;
 }
 
-function Cover({ skin, eager = false }: { skin: Skin; eager?: boolean }) {
+function Cover({
+  skin,
+  eager = false,
+  workspace = false,
+}: {
+  skin: Skin;
+  eager?: boolean;
+  workspace?: boolean;
+}) {
+  const preview = workspace && skin.scene === skin.id;
   return (
     <div className="skin-cover" aria-hidden="true" style={coverStyle(skin)}>
       {skin.art ? (
-        <img src={skin.art} alt="" loading={eager ? 'eager' : 'lazy'} draggable={false} />
+        <img
+          src={preview ? '/skins/previews/' + skin.id + '.jpg' : skin.art}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          draggable={false}
+        />
       ) : (
         <div className="skin-type-cover">
           <span>{skin.name.slice(0, 1)}</span>
@@ -105,6 +122,7 @@ export default function SkinGallery() {
   const { library, active, loading, loadError, refresh, adopt } = useAppearance();
   const [filter, setFilter] = useState<(typeof filters)[number]>('全部');
   const [busy, setBusy] = useState(false);
+  const [workspacePreview, setWorkspacePreview] = useState(false);
   const operation = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -120,6 +138,20 @@ export default function SkinGallery() {
         ? library.custom
         : all.filter((skin) => skin.category === filter);
   const disabled = busy || loading;
+
+  async function applySkin(skin: Skin) {
+    if (skin.id === active.id) return;
+    const picture = new Image();
+    if (skin.art) picture.src = skin.art;
+    const [next] = await Promise.all([
+      selectSkin(skin.id),
+      skin.art && picture.decode().catch(() => undefined),
+    ]);
+    if (document.startViewTransition && document.documentElement.dataset.skinAnimate === 'true') {
+      const change = document.startViewTransition(() => flushSync(() => adopt(next)));
+      await change.updateCallbackDone;
+    } else adopt(next);
+  }
 
   async function perform(action: () => Promise<void>) {
     if (operation.current) return;
@@ -161,14 +193,14 @@ export default function SkinGallery() {
       <div className="skin-gallery-body">
         <section className="skin-current" aria-label="当前皮肤">
           <div className="skin-jacket">
-            <Cover skin={active} eager />
+            <Cover skin={active} eager workspace={workspacePreview} />
             <div className="skin-jacket-label">
               <span className="skin-current-label">
                 <Check size={13} />
                 正在使用
               </span>
               <h3>{active.name}</h3>
-              <p>{active.author}</p>
+              <p>{active.scene ? scenes[active.scene].concept : active.author}</p>
               <div className="skin-palette" aria-label="皮肤配色">
                 {(['paper', 'side', 'decoration', 'accent', 'ink'] as const).map((key) => (
                   <i key={key} style={{ backgroundColor: 'var(--skin-' + key + ')' }} />
@@ -178,8 +210,12 @@ export default function SkinGallery() {
           </div>
           <PaperSample skin={active} />
           <div className="skin-motion-row">
+            {active.scene && <Engraving scene={active.scene} />}
             <span>
-              皮肤动效<small>{motionNames[active.motion]}</small>
+              皮肤动效
+              <small>
+                {active.scene ? scenes[active.scene].movement : motionNames[active.motion]}
+              </small>
             </span>
             <button
               type="button"
@@ -247,6 +283,27 @@ export default function SkinGallery() {
           )}
         </section>
         <section className="skin-shelf" aria-label="皮肤库">
+          <div className="skin-shelf-heading">
+            <strong>
+              {filter === '全部' ? '全部皮肤' : filter} <small>{visible.length}</small>
+            </strong>
+            <div role="group" aria-label="展示方式">
+              <button
+                type="button"
+                aria-pressed={!workspacePreview}
+                onClick={() => setWorkspacePreview(false)}
+              >
+                封面
+              </button>
+              <button
+                type="button"
+                aria-pressed={workspacePreview}
+                onClick={() => setWorkspacePreview(true)}
+              >
+                浅色实景
+              </button>
+            </div>
+          </div>
           <div className="skin-filter" role="group" aria-label="皮肤分类">
             {filters.map((item) => (
               <button
@@ -264,7 +321,7 @@ export default function SkinGallery() {
           </div>
           <div className="skin-scroll" ref={list}>
             <div className="skin-tiles" data-collection={filter !== '全部' && visible.length <= 6}>
-              {visible.map((skin) => (
+              {visible.map((skin, index) => (
                 <button
                   className="skin-tile"
                   key={skin.id}
@@ -273,13 +330,16 @@ export default function SkinGallery() {
                   data-skin-id={skin.id}
                   aria-pressed={active.id === skin.id}
                   disabled={disabled}
-                  onClick={() => void perform(async () => adopt(await selectSkin(skin.id)))}
+                  onClick={() => void perform(() => applySkin(skin))}
                 >
-                  <Cover skin={skin} />
+                  <Cover skin={skin} eager={index < 4} workspace={workspacePreview} />
                   <span className="skin-tile-name">
                     {skin.name}
                     {active.id === skin.id && <Check size={14} aria-hidden="true" />}
                   </span>
+                  {skin.scene && (
+                    <span className="skin-tile-concept">{scenes[skin.scene].concept}</span>
+                  )}
                 </button>
               ))}
             </div>

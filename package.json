@@ -10,7 +10,7 @@
     "test": "node --test tests/*.test.mjs",
     "e2e": "node tests/e2e.mjs",
     "desktop:build": "pnpm run build && node scripts/bundle.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1",
-    "check": "pnpm run build && pnpm test && pnpm run e2e && node tests/editor-browser.mjs && node tests/updates-browser.mjs && node tests/skins-browser.mjs"
+    "check": "pnpm run build && pnpm test && pnpm run e2e && node tests/editor-browser.mjs && node tests/updates-browser.mjs && node tests/skins-browser.mjs && node tests/scenes-browser.mjs"
   },
   "dependencies": {
     "diff": "^8.0.2",

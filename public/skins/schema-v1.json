@@ -21,6 +21,31 @@
     },
     "font": { "enum": ["sans", "serif", "mono"] },
     "motion": { "enum": ["none", "drift", "twinkle", "rain", "pulse"] },
+    "scene": {
+      "description": "内置场景的构图、版画与动态细节，可搭配自己的封面和配色。",
+      "enum": [
+        "moye-classic",
+        "reading-room",
+        "letterpress",
+        "green-terminal",
+        "piano-noir",
+        "bocchi-live",
+        "eva-twilight",
+        "chiikawa-picnic",
+        "star-post",
+        "melon-soda",
+        "genshin-windrise",
+        "astral-express",
+        "honkai-valkyrie",
+        "kirby-dreamland",
+        "pumpkin-farm",
+        "tuscan-evening",
+        "misty-li-river",
+        "cedar-rain",
+        "arctic-aurora",
+        "dune-sunset"
+      ]
+    },
     "details": {
       "type": "object",
       "additionalProperties": false,

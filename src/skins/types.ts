@@ -1,3 +1,5 @@
+import type { SceneId } from './scenes';
+
 export interface Palette {
   paper: string;
   side: string;
@@ -42,6 +44,7 @@ export interface Skin {
   colors: { light: Palette; dark: Palette };
   font: 'sans' | 'serif' | 'mono';
   motion: 'none' | 'drift' | 'twinkle' | 'rain' | 'pulse';
+  scene?: SceneId;
   art?: string;
   details?: SkinDetails;
 }

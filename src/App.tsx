@@ -51,6 +51,7 @@ import { useWorkspace } from './app/useWorkspace';
 import { UpdateProvider } from './updates/UpdateProvider';
 import UpdateNotice from './updates/UpdateNotice';
 import { SkinProvider, SkinBackdrop, useAppearance } from './skins/appearance';
+import { Frontispiece } from './skins/Scene';
 import type { SkinTool } from './skins/types';
 import TypingFeedback from './skins/TypingFeedback';
 import './app/workspace.css';
@@ -72,6 +73,7 @@ type Dialog = {
     | 'copy'
     | 'reload';
   path?: string;
+  fromWorkspace?: boolean;
 };
 type EditorRef = React.ComponentRef<typeof Editor>;
 const themeChoices = [
@@ -333,7 +335,11 @@ function WorkspaceApp() {
     const { type, path = '' } = dialog;
     if (type === 'skins')
       return (
-        <Modal key="skins" title="皮肤" onClose={() => showDialog('settings')}>
+        <Modal
+          key="skins"
+          title="皮肤馆"
+          onClose={dialog?.fromWorkspace ? closeDialog : () => showDialog('settings')}
+        >
           <Suspense fallback={<p role="status">正在打开皮肤库…</p>}>
             <SkinGallery />
           </Suspense>
@@ -504,6 +510,10 @@ function WorkspaceApp() {
             onAction={showDialog}
             switcher={() => showDialog('workspace')}
             settings={() => showDialog('settings')}
+            skins={() => {
+              setMenu('');
+              setDialog({ type: 'skins', fromWorkspace: true });
+            }}
             onClose={() => setSidebar(false)}
             refresh={() => run(w.refresh())}
           />
@@ -781,6 +791,7 @@ function WorkspaceApp() {
                   aria-label={source ? 'Markdown 源码' : '文档编辑区'}
                   inert={!!d.draft}
                 >
+                  <Frontispiece />
                   <div className="manuscript">
                     <Editor
                       key={space?.root}

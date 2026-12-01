@@ -44,6 +44,7 @@ test('v1 validates both palettes, strict field types, supported actions and boun
     { css: 'body{}' },
     { onClick: 'event' },
     { motion: 'url' },
+    { scene: 'unknown-scene' },
     { font: 'network-font' },
     { category: 'unknown' },
     { colors: { light: example.colors.light } },

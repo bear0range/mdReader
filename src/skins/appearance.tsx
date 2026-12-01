@@ -9,10 +9,15 @@ import {
   type ReactNode,
 } from 'react';
 import { builtInSkins } from './catalog';
+import { scenes } from './scenes';
 import { loadLibrary } from './client';
 import type { Skin, SkinLibrary } from './types';
 import './skins.css';
 import './skin-details.css';
+import './scenes.css';
+import './scene-plates.css';
+import './scene-motion.css';
+import './scene-gallery.css';
 
 const initialLibrary: SkinLibrary = { selected: 'moye-classic', motionEnabled: true, custom: [] };
 
@@ -26,6 +31,30 @@ type Appearance = {
 };
 const Context = createContext<Appearance | null>(null);
 
+// A binding can change line wrapping. Anchor the first visible block even when
+// the gallery covers it. Binary search avoids walking a long manuscript.
+function readingAnchor() {
+  const canvas = document.querySelector<HTMLElement>('.canvas');
+  if (!canvas || canvas.scrollTop < 1) return;
+  const blocks = canvas.querySelector(
+    '.md-source-lines, .moye-rich-host:not([hidden]) .ProseMirror',
+  )?.children;
+  if (!blocks?.length) return;
+  const top = canvas.getBoundingClientRect().top;
+  let lo = 0,
+    hi = blocks.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (blocks[mid].getBoundingClientRect().bottom < top) lo = mid + 1;
+    else hi = mid;
+  }
+  const block = blocks[lo],
+    offset = block.getBoundingClientRect().top;
+  return () => {
+    if (block.isConnected) canvas.scrollTop += block.getBoundingClientRect().top - offset;
+  };
+}
+
 export function useAppearance() {
   const state = useContext(Context);
   if (!state) throw Error('皮肤库尚未初始化。');
@@ -37,9 +66,12 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const generation = useRef(0);
+  const restoreReading = useRef<ReturnType<typeof readingAnchor>>(undefined);
 
   const adopt = useCallback((updated: SkinLibrary) => {
     generation.current++;
+    if (document.documentElement.dataset.skin !== updated.selected)
+      restoreReading.current = readingAnchor();
     setLibrary(updated);
     setLoadError('');
     setLoading(false);
@@ -85,6 +117,8 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     const controls = active.details?.controls;
     const page = active.details?.page;
     const attributes = {
+      scene: active.scene ?? '',
+      binding: active.scene ? scenes[active.scene].binding : '',
       skinShape: controls?.shape ?? 'soft',
       skinPress: controls?.press ?? 'none',
       skinHeading: page?.heading ?? 'plain',
@@ -94,6 +128,10 @@ export function SkinProvider({ children }: { children: ReactNode }) {
       skinSelection: page?.selection ?? 'accent',
     };
     Object.assign(root.dataset, attributes);
+    if (!active.scene) {
+      delete root.dataset.scene;
+      delete root.dataset.binding;
+    }
     const scheme = () => {
       const dark = root.dataset.theme === 'dark';
       const colors = dark ? active.colors.dark : active.colors.light;
@@ -107,6 +145,8 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     if (active.art) root.style.setProperty('--skin-art', 'url(' + JSON.stringify(active.art) + ')');
     else root.style.removeProperty('--skin-art');
+    restoreReading.current?.();
+    restoreReading.current = undefined;
     return () => {
       observer.disconnect();
       for (const key of Object.keys(active.colors.light))
@@ -146,6 +186,8 @@ export function SkinProvider({ children }: { children: ReactNode }) {
 
 /** A fixed illustration in the paper's lower margin; it never joins the document or its export. */
 export function SkinBackdrop() {
+  const { active } = useAppearance();
+  if (active.scene) return <div className="scene-ground" aria-hidden="true" />;
   return (
     <div className="skin-backdrop" aria-hidden="true">
       <div className="skin-watermark" />

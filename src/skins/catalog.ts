@@ -1,12 +1,16 @@
 import type { Skin } from './types';
+import type { SceneId } from './scenes';
 import { builtinDetails } from './builtin-details.ts';
 
 // Each palette is tuned independently for the paper and sidebar surfaces.
-function builtin(skin: Omit<Skin, 'schemaVersion' | 'author' | 'art'>): Skin {
+function builtin(
+  skin: Omit<Skin, 'schemaVersion' | 'author' | 'art' | 'id'> & { id: SceneId },
+): Skin {
   return {
     ...skin,
     schemaVersion: 1,
     author: '墨页',
+    scene: skin.id,
     art: '/skins/art/' + skin.id + '.jpg',
     details: builtinDetails[skin.id],
   };
@@ -17,16 +21,16 @@ export const builtInSkins: Skin[] = [
     id: 'moye-classic',
     name: '墨页经典',
     category: '经典',
-    font: 'sans',
+    font: 'serif',
     motion: 'none',
     colors: {
       light: {
-        paper: '#ffffff',
-        side: '#f5f6f6',
-        ink: '#252a2e',
-        muted: '#596168',
-        accent: '#295988',
-        decoration: '#728a9c',
+        paper: '#fffcf4',
+        side: '#efeddf',
+        ink: '#262e29',
+        muted: '#58625b',
+        accent: '#375646',
+        decoration: '#ac5537',
       },
       dark: {
         paper: '#202223',

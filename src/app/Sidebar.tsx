@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Entry, Workspace } from './api';
+import { SceneShelfButton } from '../skins/Scene';
 import { Brand, IconButton, Popover, shortcutHint, shortcutText } from './Controls';
 export type FileAction = (type: 'file' | 'folder' | 'rename' | 'delete', path?: string) => void;
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
   onAction: FileAction;
   switcher: () => void;
   settings: () => void;
+  skins: () => void;
   onClose: () => void;
   refresh: () => void;
   show: boolean;
@@ -38,6 +40,7 @@ export function Sidebar({
   onAction,
   switcher,
   settings,
+  skins,
   onClose,
   refresh,
   show,
@@ -188,6 +191,7 @@ export function Sidebar({
           <p className="tiny-note">{query ? '没有匹配的文件' : '这里还没有 Markdown 文件。'}</p>
         )}
       </nav>
+      <SceneShelfButton open={skins} />
       <div className="sidebar-foot">
         <button className="settings-btn" onClick={settings}>
           <Settings />
