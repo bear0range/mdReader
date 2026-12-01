@@ -71,6 +71,7 @@ node tests/updates-desktop.mjs release/Moye-1.3.0-win-x64-Setup.exe --window
 node tests/desktop-reopen-upgrade.mjs release/Moye-1.2.0-win-x64-Setup.exe release/Moye-1.3.0-win-x64-Setup.exe
 node tests/install-options.mjs release/Moye-1.3.0-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
 node tests/install-options-open.mjs release/Moye-1.3.0-win-x64-Setup.exe
+node tests/install-options-mixed-update.mjs release/Moye-1.3.0-win-x64-Setup.exe --published
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
@@ -80,3 +81,5 @@ node tests/install-options-open.mjs release/Moye-1.3.0-win-x64-Setup.exe
 `tests/install-options.mjs` 在临时目录启动真实安装窗口，通过 Windows UI 自动化填写路径、勾选桌面快捷方式并完成安装。它为注册表、开始菜单和桌面快捷方式使用独立测试位置，随后验证离线重装、旧版迁移、有程序占用时的卸载保护以及用户文件保留。
 
 `tests/install-options-open.mjs` 使用已安装的打开命令和隔离的 Edge 窗口验证首次打开、同目录切换标签、再次激活、跨目录打开及原工作台文稿保留。系统默认应用的最后选择由用户在 Windows 设置中完成。
+
+`tests/install-options-mixed-update.mjs` 需要保留 1.0.1 和 1.1.0 的原版安装包。它在隔离目录重现两个旧版本各自持有部分系统入口的情形。`--published` 使用发行机为真实旧客户端生成的本机签名清单，验证直接升级、拒绝接管外部程序及原文稿保留。

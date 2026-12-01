@@ -13,6 +13,8 @@
 
 使用最终包执行 `tests/install-options-mixed-update.mjs release/Moye-1.3.0-win-x64-Setup.exe --published`，真实 1.1.0 内置公钥验证兼容清单成功，升级至 1.3.0 后原文稿可读、两处安装目录保留。运行中升级回归也已通过，原编辑窗口在升级时持续响应。
 
+私有稳定版 `v1.3.0` 已从源码提交 `eae80c5` 发布。发布程序核对 GitHub 上安装包和 `release.json` 两项资产的大小与摘要，再通过客户端使用的最新稳定版接口读取签名清单并重新下载整个安装包。远端清单与本地验签结果一致，下载得到的 80,300,485 字节与上述 SHA-256 完全匹配。U09、U10 验收通过。[GitHub 私有发行记录](https://github.com/bear0range/mdReader/releases/tag/v1.3.0)
+
 ## 1.2.0 默认应用、列表与工具栏
 
 |需求|对应实现|观察结果|
