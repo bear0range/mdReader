@@ -113,6 +113,35 @@ internal static class InstallFiles {
         using (var stream = new GZipStream(resource, CompressionMode.Decompress))
         using (var reader = new StreamReader(stream)) return Json.Deserialize<Dictionary<string,string>>(reader.ReadToEnd());
     }
+    // Early packages had no uninstall registration, so a still-valid 1.0.1 installation
+    // can own an individual Shell entry even when another root owns the registered app.
+    internal static bool VerifiedLegacyLauncher(string target) {
+        if (String.IsNullOrWhiteSpace(target)) return false;
+        string file = target.Length > 2 && target[0] == '"' && target[target.Length-1] == '"'
+            ? target.Substring(1,target.Length-2) : target;
+        if (file.Length < 3 || file[1] != ':' || (file[2] != '\\' && file[2] != '/') || file.Contains("\"")) return false;
+        try {
+            if (!Same(Path.GetFileName(file), "Moye.exe")) return false;
+            if (new DriveInfo(Path.GetPathRoot(file)).DriveType != DriveType.Fixed) return false;
+            NoLinks(file);
+            string root = Root(Path.GetDirectoryName(file));
+            string id = Active(root);
+            if (id == null || !File.Exists(file)) return false;
+            string app = VersionPath(root,id);
+            if (VersionOf(app).ToString() != "1.0.1") return false;
+            var published = Legacy();
+            foreach (string name in new[]{"Moye.exe","server.mjs"}) {
+                string part=Path.Combine(app,name);
+                NoLinks(part);
+                if (!File.Exists(part) || Hash(part) != published[name]) return false;
+            }
+            return Hash(file) == published["Moye.exe"];
+        } catch (IOException) { return false; }
+          catch (UnauthorizedAccessException) { return false; }
+          catch (ArgumentException) { return false; }
+          catch (FormatException) { return false; }
+          catch (KeyNotFoundException) { return false; }
+    }
     internal static string Child(string parent, string relative) {
         if (String.IsNullOrEmpty(relative) || Path.IsPathRooted(relative) || relative.IndexOf(':') >= 0)
             throw new InvalidDataException("无效的程序文件记录。");

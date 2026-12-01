@@ -19,8 +19,15 @@ $publicFile = Join-Path $keys 'publisher-public.pem'
 if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local release keys.' }
 $dir = New-Item -ItemType Directory -Path (Join-Path $root 'release\channel') -Force
 $manifest = Join-Path $dir.FullName 'release.json'
-& (Join-Path $PSScriptRoot 'package.ps1') -Version $Version -Feed ([Uri]$manifest).AbsoluteUri -PublicKeyFile $publicFile
+$githubFeed = 'github://bear0range/mdReader'
+& (Join-Path $PSScriptRoot 'package.ps1') -Version $Version -Feed $githubFeed -OfflineFeed ([Uri]$manifest).AbsoluteUri -PublicKeyFile $publicFile
 $file = Join-Path $root ("release\Moye-$Version-win-x64-Setup.exe")
+$githubDir = New-Item -ItemType Directory -Path (Join-Path $root "release\github\v$Version") -Force
+$githubManifest = Join-Path $githubDir.FullName 'release.json'
+$remoteUrl = "https://github.com/bear0range/mdReader/releases/download/v$Version/Moye-$Version-win-x64-Setup.exe"
+& node (Join-Path $PSScriptRoot 'release-manifest.mjs') $Version $file $remoteUrl $keyFile $githubManifest
+if ($LASTEXITCODE -ne 0) { throw 'Could not sign the GitHub Releases manifest.' }
 & node (Join-Path $PSScriptRoot 'release-manifest.mjs') $Version $file ([Uri]$file).AbsoluteUri $keyFile $manifest
 if ($LASTEXITCODE -ne 0) { throw 'Could not sign local release manifest.' }
 Write-Host "Signed local channel: $manifest"
+Write-Host "Signed GitHub release manifest: $githubManifest"

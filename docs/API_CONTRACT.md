@@ -27,6 +27,9 @@
 |GET /ai/models|无|当前服务模型名列表|
 |POST /ai/skills、DELETE /ai/skills|新增 name、prompt；编辑附 id；删除用 id|配置摘要|
 |POST /ai/generate|target、context、instruction|replacement、model、provider；取消通过终止请求|
-|GET /updates、POST /updates/check|读取或检查已配置发行源|version、state、message 等发行状态|
+|GET /updates、POST /updates/check|读取状态或立即检查|version、state、message、channel、activeChannel、authenticated；有新版附 availableVersion|
+|GET /updates/events|订阅同源 SSE|首条消息返回快照，其后推送发现、下载进度、错误或待重启状态|
+|POST /updates/install|空对象，已发现签名新版|开始下载并核验，安装完成返回 ready；下载中提供 downloaded、total|
+|PUT /updates/token|token，空串清除本次会话令牌|返回授权来源和状态，令牌仅在服务进程内使用|
 
 前端在发起 AI 请求时记录原文、选区源码起止偏移，用户采纳前再次对比原文。服务端不通过模型直接修改文件。用户采纳后走与普通编辑相同的保存和历史链路。

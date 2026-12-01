@@ -153,7 +153,8 @@ internal static class Setup {
             if(!quiet&&uninstall)MessageBox.Show("已卸载墨页。文稿与用户数据已保留。","墨页");
             return 0;
         } catch(Exception ex) {
-            Console.Error.WriteLine(ex.ToString());
+            // Node decodes the installer's redirected stderr as UTF-8, including from older releases.
+            using(var error=new StreamWriter(Console.OpenStandardError(),new System.Text.UTF8Encoding(false)))error.WriteLine(ex.Message);
             if(!quiet)MessageBox.Show(ex.Message,"墨页安装维护",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         }

@@ -60,10 +60,11 @@ internal sealed partial class InstallIntegration {
                At(Value(Scheme + @"\shell\open\command", ""),root) || At(Target(programs),root);
     }
     internal bool HasDesktop(string root) { return At(Target(desktop),root); }
-    private void Link(string dir, string root, string previous, bool enable, InstallTransaction tx) {
+    private void Link(string dir, string root, string previous, bool enable, InstallTransaction tx, bool recoverLegacy=false) {
         string file = Path.Combine(dir, "墨页.lnk");
         string target = Target(dir);
-        if (target != null && !At(target,root) && !At(target,previous)) {
+        if (target != null && !At(target,root) && !At(target,previous) &&
+            !(recoverLegacy && InstallFiles.VerifiedLegacyLauncher(target) && String.IsNullOrEmpty((string)Shortcut(file).Arguments))) {
             if (enable) throw new IOException("快捷方式已被其他程序使用：" + file);
             return;
         }
@@ -105,11 +106,12 @@ internal sealed partial class InstallIntegration {
     internal void Write(string root, string previous, string version, bool withDesktop, InstallTransaction tx) {
         RegisterMarkdown(root,previous,tx);
         string owner = Value(Registration,"InstallLocation"), cmd = Value(Scheme + @"\shell\open\command","");
+        bool recoverLegacy = owner != null && InstallFiles.Same(owner,root);
         if (owner != null && !InstallFiles.Same(owner,root) && !InstallFiles.Same(owner,previous))
             throw new IOException("卸载登记属于另一位置，请先核对已有安装。");
-        if (cmd != null && !At(cmd,root) && !At(cmd,previous))
+        if (cmd != null && !At(cmd,root) && !At(cmd,previous) && !(recoverLegacy && InstallFiles.VerifiedLegacyLauncher(cmd)))
             throw new IOException("启动协议已被其他程序使用。");
-        Link(programs,root,previous,true,tx); Link(desktop,root,previous,withDesktop,tx);
+        Link(programs,root,previous,true,tx,recoverLegacy); Link(desktop,root,previous,withDesktop,tx,recoverLegacy);
         Set(Registration,"InstallLocation",root,tx);
         Set(Registration,"DisplayName","墨页",tx); Set(Registration,"DisplayVersion",version,tx);
         Set(Registration,"Publisher","墨页",tx); Set(Registration,"DisplayIcon",Path.Combine(root,"Moye.exe"),tx);

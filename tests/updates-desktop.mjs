@@ -61,8 +61,9 @@ try {
   const metadata = path.join(app, 'version.json');
   const shipped = JSON.parse(await fs.readFile(metadata, 'utf8'));
   const version = shipped.version;
-  if (shipped.feed?.startsWith('file:')) {
-    const signed = JSON.parse(await fs.readFile(new URL(shipped.feed), 'utf8'));
+  const offlineFeed = shipped.offlineFeed ?? shipped.feed;
+  if (offlineFeed?.startsWith('file:')) {
+    const signed = JSON.parse(await fs.readFile(new URL(offlineFeed), 'utf8'));
     assert.ok(
       verifySignature(
         null,

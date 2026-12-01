@@ -1,6 +1,7 @@
 param(
     [string]$Version,
     [string]$Feed,
+    [string]$OfflineFeed,
     [string]$PublicKeyFile,
     [string]$PandocPath,
     [string]$ServerBundle
@@ -10,7 +11,8 @@ $root = (Get-Item (Join-Path $PSScriptRoot '..')).FullName
 if (!$Version) { $Version = (Get-Content -Raw -LiteralPath (Join-Path $root 'package.json') | ConvertFrom-Json).version }
 if ($Version -notmatch '^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$') { throw 'Use a three-part numeric version.' }
 if ([bool]$Feed -ne [bool]$PublicKeyFile) { throw 'Supply both Feed and PublicKeyFile to enable signed updates.' }
-if ($Feed -and (([Uri]$Feed).Scheme -notin @('https','file'))) { throw 'Feed must use HTTPS or a local file URI.' }
+if ($Feed -and $Feed -cne 'github://bear0range/mdReader' -and (([Uri]$Feed).Scheme -notin @('https','file'))) { throw 'Choose the project GitHub Releases channel, HTTPS or an offline file URI.' }
+if ($OfflineFeed -and ($Feed -cne 'github://bear0range/mdReader' -or ([Uri]$OfflineFeed).Scheme -ne 'file')) { throw 'An offline fallback requires the GitHub channel and a file URI.' }
 if (!$PandocPath) { $PandocPath = Join-Path $root '.tools\pandoc\pandoc.exe' }
 if (!$ServerBundle) { $ServerBundle = Join-Path $root '.tools\build\server.mjs' }
 $node = (Get-Command node.exe -CommandType Application).Source
@@ -56,6 +58,7 @@ try {
     $info = @{version = $Version}
     if ($Feed) {
         $info.feed = $Feed
+        if ($OfflineFeed) { $info.offlineFeed = $OfflineFeed }
         $info.publicKey = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $PublicKeyFile).Path)
     }
     [IO.File]::WriteAllText((Join-Path $stage 'version.json'), ($info | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))

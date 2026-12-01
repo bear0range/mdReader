@@ -24,6 +24,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-model.ps
 
 ## 发布和数据恢复
 
+1.3.0 起客户端订阅私有仓库最新稳定 Release。维护者先通过发行用例，再将源码推至 main，按 [Windows 发行步骤](DISTRIBUTION.md) 发布已签名的安装包与清单。令牌按用途分开配置，构建与发布产物都不包含发布授权。原本机签名清单继续为旧客户端提供升级。
+
 保持工作区与程序安装目录独立，备份文稿、素材以及数据目录。默认数据目录为当前用户 LocalAppData 下的 MoyeEditor，可通过 MOYE_DATA_DIR 指定。需要手工撤销删除时，在工作区 .mdreader-trash/ 查找原路径元数据，先检查目的地同名文件，再将对应原件复制回来。历史恢复使用应用底部“历史版本”。新版本必须使用相同发布密钥和更高版本号；密钥丢失后应重新建立可信发行渠道。详见 [发行说明](DISTRIBUTION.md)。
 
 ## 实际分工

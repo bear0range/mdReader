@@ -46,6 +46,8 @@ import { Sidebar } from './app/Sidebar';
 import { directory, fileName, joinPath, readStored, request, storeValue } from './app/api';
 import type { FileData } from './app/api';
 import { useWorkspace } from './app/useWorkspace';
+import { UpdateProvider } from './updates/UpdateProvider';
+import UpdateNotice from './updates/UpdateNotice';
 import './app/workspace.css';
 
 const Assistant = lazy(() => import('./assistant/Assistant'));
@@ -81,6 +83,14 @@ const fmtActions = [
 ] as const;
 
 export default function App() {
+  return (
+    <UpdateProvider>
+      <WorkspaceApp />
+    </UpdateProvider>
+  );
+}
+
+function WorkspaceApp() {
   const [notice, setNotice] = useState('');
   const w = useWorkspace(setNotice),
     space = w.workspace,
@@ -309,7 +319,7 @@ export default function App() {
           <section className="setting-section">
             <h3>应用更新</h3>
             <Suspense fallback="读取更新设置…">
-              <Updates />
+              <Updates focusOnOpen={path === 'updates'} />
             </Suspense>
           </section>
         </Modal>
@@ -795,6 +805,11 @@ export default function App() {
         )}
       </main>
       {formDialog()}
+      <UpdateNotice
+        dialogOpen={Boolean(dialog || notice)}
+        settingsOpen={dialog?.type === 'settings'}
+        onView={() => showDialog('settings', 'updates')}
+      />
       {notice && (
         <div className="toast" role="status">
           <span>{notice}</span>

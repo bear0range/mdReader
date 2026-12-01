@@ -1,0 +1,117 @@
+.update-meta,
+.update-buttons,
+.update-ready,
+.update-transfer,
+.update-credentials summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-meta {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.update-meta span,
+.update-transfer small,
+.update-credentials small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.update-buttons {
+  flex-wrap: wrap;
+}
+.update-settings p {
+  margin: 8px 0 12px;
+  overflow-wrap: anywhere;
+}
+.update-settings .form-error {
+  line-height: 1.55;
+}
+.update-ready {
+  align-items: flex-start;
+  padding: 8px 10px;
+  background: var(--soft);
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.update-ready svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--positive);
+}
+.update-transfer {
+  margin: 6px 0 12px;
+}
+.update-transfer progress {
+  min-width: 0;
+  flex: 1;
+  height: 7px;
+  accent-color: var(--accent);
+}
+.update-transfer small {
+  font-variant-numeric: tabular-nums;
+}
+.update-credentials {
+  margin-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.update-credentials summary {
+  cursor: pointer;
+  padding: 13px 0 4px;
+  font-size: 13px;
+  list-style: none;
+}
+.update-credentials summary::-webkit-details-marker {
+  display: none;
+}
+.update-credentials summary small {
+  margin-left: auto;
+}
+.update-credentials[open] .details-chevron {
+  transform: rotate(90deg);
+}
+.update-credentials p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.update-credentials .field-label {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.update-notice {
+  position: fixed;
+  z-index: 16;
+  inset-inline-end: 16px;
+  bottom: 45px;
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) 25px;
+  align-items: start;
+  gap: 9px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 15px 12px 14px 15px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px #0002;
+}
+.update-notice > svg {
+  margin-top: 1px;
+  color: var(--accent);
+}
+.update-notice strong {
+  font-size: 14px;
+}
+.update-notice p {
+  margin: 5px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.update-notice .icon-button {
+  width: 25px;
+  height: 25px;
+  margin-top: -3px;
+}
