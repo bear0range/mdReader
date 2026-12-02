@@ -1,5 +1,5 @@
 import { ArrowUpRight, Palette } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { useAppearance } from './appearance';
 import { scenes, type SceneId } from './scenes';
 
@@ -34,7 +34,14 @@ const gestures = {
   landscape: { file: 'translate(2px,-3px) rotate(7deg)', tool: 'translateY(-2px) scale(1.1)' },
 };
 
-export function ScenePainting() {
+export function chromeArtwork(scene: SceneId) {
+  return {
+    '--ribbon-art': `url("/skins/chrome/${scene}-band.svg")`,
+    '--cabinet-art': `url("/skins/chrome/${scene}-side.svg")`,
+  } as CSSProperties;
+}
+
+export function SceneGestures() {
   const { active } = useAppearance();
   useEffect(() => {
     if (!active.scene) return;
@@ -63,6 +70,11 @@ export function ScenePainting() {
       last?.cancel();
     };
   }, [active.scene]);
+  return null;
+}
+
+export function ScenePainting() {
+  const { active } = useAppearance();
   if (!active.scene) return null;
   return <div key={active.id} className="scene-paint" aria-hidden="true" />;
 }

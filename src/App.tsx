@@ -51,7 +51,7 @@ import { useWorkspace } from './app/useWorkspace';
 import { UpdateProvider } from './updates/UpdateProvider';
 import UpdateNotice from './updates/UpdateNotice';
 import { SkinProvider, SkinBackdrop, useAppearance } from './skins/appearance';
-import { ScenePainting } from './skins/Scene';
+import { ScenePainting, SceneGestures, chromeArtwork } from './skins/Scene';
 import type { SkinTool } from './skins/types';
 import TypingFeedback from './skins/TypingFeedback';
 import './app/workspace.css';
@@ -487,6 +487,7 @@ function WorkspaceApp() {
   }
   return (
     <div
+      style={skin.scene ? chromeArtwork(skin.scene) : undefined}
       className={
         'app ' +
         (focused ? 'is-focused ' : '') +
@@ -494,7 +495,7 @@ function WorkspaceApp() {
         (panel ? 'has-panel' : '')
       }
     >
-      <ScenePainting />
+      <SceneGestures />
       {!focused && (
         <>
           <div
@@ -787,27 +788,30 @@ function WorkspaceApp() {
                 )}
                 <SkinBackdrop />
                 <TypingFeedback />
-                <section
-                  className={'canvas ' + (source ? 'source-mode' : '')}
-                  aria-label={source ? 'Markdown 源码' : '文档编辑区'}
-                  inert={!!d.draft}
-                >
-                  <div className="manuscript">
-                    <Editor
-                      key={space?.root}
-                      ref={editor}
-                      docKey={d.path}
-                      value={d.content}
-                      source={source}
-                      onChange={(text) => w.edit(d.path, text)}
-                      onImage={addImage}
-                      onOpenDocument={openLinkedDocument}
-                      onSelection={select}
-                      onFormatState={setFormatState}
-                      onError={setNotice}
-                    />
-                  </div>
-                </section>
+                <div className="scene-desk">
+                  <ScenePainting />
+                  <section
+                    className={'canvas ' + (source ? 'source-mode' : '')}
+                    aria-label={source ? 'Markdown 源码' : '文档编辑区'}
+                    inert={!!d.draft}
+                  >
+                    <div className="manuscript">
+                      <Editor
+                        key={space?.root}
+                        ref={editor}
+                        docKey={d.path}
+                        value={d.content}
+                        source={source}
+                        onChange={(text) => w.edit(d.path, text)}
+                        onImage={addImage}
+                        onOpenDocument={openLinkedDocument}
+                        onSelection={select}
+                        onFormatState={setFormatState}
+                        onError={setNotice}
+                      />
+                    </div>
+                  </section>
+                </div>
               </div>
               {panel && !focused && (
                 <>

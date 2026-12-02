@@ -1,4 +1,4 @@
-/* The atmosphere shares the stationary painting underneath all four surfaces. */
+/* Weather is clipped to the stationary illustration behind the reading viewport. */
 .scene-paint::before {
   content: '';
   position: absolute;

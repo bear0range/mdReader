@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9 174q-1-12 14-14 1-18 17-18 12-1 18 13 11-6 20 4 12-8 23 3 9-2 16 8m15-36q3-10 10-9 1-18 16-20 20-1 24 21 14-5 22 7" stroke-width="2.3" opacity="1"/>
+  <g transform="translate(126 84) rotate(-12) scale(1)">
+  <path d="M0-38l12 24 27 4-20 19 5 27L0 24l-24 12 5-27-20-19 27-4z" fill="black" stroke="none" opacity="0.24"/>
+  <path d="M0-38l12 24 27 4-20 19 5 27L0 24l-24 12 5-27-20-19 27-4z" stroke-width="2.2" opacity="1"/>
+  </g>
+  <path d="M13 111q34-7 72-42M9 124q40-8 75-38M26 131q33-9 57-31" stroke-width="1.45" opacity="1"/>
+  <g transform="translate(64 49) rotate(0) scale(0.8)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(179 45) rotate(0) scale(0.6)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(80 140) rotate(0) scale(0.4)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <path d="M20 184q31 5 61 0m52-37h53" stroke-width="1.05" opacity="0.55"/>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 34" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 26q26-12 54-1t54-1 54 0 58-1" stroke-width="1.4" opacity="1"/>
+  <g transform="translate(29 13) rotate(0) scale(0.64)">
+  <g transform="translate(0 0) rotate(0) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(72) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(144) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(216) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(288) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <circle cx="0" cy="0" r="2.3" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(136 14) rotate(0) scale(0.78)">
+  <g transform="translate(0 0) rotate(0) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(72) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(144) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(216) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <g transform="translate(0 0) rotate(288) scale(1)">
+  <path d="M0-3C-8-8-6-14 0-12 6-13 7-6 0-3Z" fill="black" stroke="none" opacity="0.73"/>
+  </g>
+  <circle cx="0" cy="0" r="2.3" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <path d="M64 20q11-11 16-7-1 7-16 7zm100 2q11-9 19-8-7 7-19 8z" fill="black" stroke="none" opacity="0.75"/>
+</svg>

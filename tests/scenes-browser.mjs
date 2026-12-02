@@ -87,6 +87,20 @@ try {
     );
   }
   const rows = [];
+  const glyphs = new Set();
+  const caret = page.locator('.scene-caret:not([hidden])');
+  async function placeCaret() {
+    await page.locator('.moye-editor h1').evaluate((heading) => {
+      heading.closest('[contenteditable]').focus();
+      const text = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode();
+      window.getSelection().collapse(text, 3);
+    });
+    await page.waitForFunction(() => {
+      const marker = document.querySelector('.scene-caret:not([hidden])');
+      const rect = getSelection().getRangeAt(0).getBoundingClientRect();
+      return marker && Math.abs(marker.getBoundingClientRect().left - rect.left) < 2;
+    });
+  }
   const reveals = await page.evaluateHandle(() => {
     const names = new Set();
     const record = (event) => {
@@ -125,7 +139,11 @@ try {
       return {
         paper: getComputedStyle(document.querySelector('.manuscript')).backgroundColor,
         overflow: canvas.scrollWidth - canvas.clientWidth,
-        stage: Math.round(front.getBoundingClientRect().height),
+        paintingFits: ['top', 'bottom', 'left', 'right'].every(
+          (edge) =>
+            Math.abs(front.getBoundingClientRect()[edge] - canvas.getBoundingClientRect()[edge]) <
+            2,
+        ),
         animations:
           front.getAnimations({ subtree: true }).length +
           document.querySelector('.scene-shelf-button').getAnimations({ subtree: true }).length,
@@ -133,16 +151,25 @@ try {
     });
     assert.ok(stats.overflow <= 1, skin.id + ' horizontal overflow');
     assert.equal(stats.paper, 'rgba(0, 0, 0, 0)', skin.id + ' transparent manuscript');
-    assert.equal(stats.stage, 900);
-    const surfaces = await page.evaluate(() =>
-      ['.tabbar', '.format-bar', '.sidebar', '.canvas', '.manuscript'].map(
-        (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor,
+    assert.ok(stats.paintingFits, skin.id + ' artwork confined to the editor viewport');
+    const bands = await page.evaluate(() =>
+      ['.tabbar', '.format-bar', '.sidebar'].map(
+        (selector) => getComputedStyle(document.querySelector(selector), '::before').maskImage,
       ),
     );
     assert.ok(
-      surfaces.every((color) => /transparent|rgba|\//.test(color)),
-      skin.id + ' painting visible through each surface',
+      bands[0].includes(skin.id + '-band.svg') && bands[1].includes(skin.id + '-band.svg'),
+      skin.id + ' separate toolbar engraving',
     );
+    assert.ok(bands[2].includes(skin.id + '-side.svg'), skin.id + ' sidebar artwork');
+    await page.evaluate(async () => {
+      for (const selector of ['.tabbar', '.sidebar']) {
+        const mask = getComputedStyle(document.querySelector(selector), '::before').maskImage;
+        const im = new Image();
+        im.src = JSON.parse(mask.slice(4, -1));
+        await im.decode();
+      }
+    });
     assert.ok(stats.animations > 0 && stats.animations <= 4, skin.id + ' ambient tracks');
     const moved = await page.locator('.scene-shelf-art .scene-moving').evaluate((el) => {
       const track = el.getAnimations()[0],
@@ -158,6 +185,20 @@ try {
       return first !== second;
     });
     assert.ok(moved, skin.id + ' engraved detail changes position or opacity');
+    await placeCaret();
+    const glyph = caret.locator('svg[data-caret-scene="' + skin.id + '"]');
+    await glyph.waitFor();
+    assert.ok(
+      await glyph.evaluate((el) => el.getAnimations({ subtree: true }).length >= 2),
+      skin.id + ' active insertion line and animated scene detail',
+    );
+    glyphs.add(await glyph.innerHTML());
+    const box = await caret.boundingBox();
+    await page.screenshot({
+      path: path.join(evidence, 'caret-' + skin.id + '.png'),
+      clip: { x: Math.floor(box.x - 36), y: Math.floor(box.y - 20), width: 112, height: 82 },
+    });
+    await page.locator('.moye-editor').evaluate((editor) => editor.blur());
     rows.push({ id: skin.id, ...stats });
     await page.mouse.move(0, 0);
     const bytes = await page.screenshot({
@@ -185,18 +226,50 @@ try {
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   }
+  assert.equal(glyphs.size, 20, 'each skin has its own insertion artwork');
   await select('bocchi-live');
-  const guitar = await page.locator('.moye-editor').evaluate((e) => getComputedStyle(e).cursor);
-  assert.match(guitar, /guitar\.svg/);
-  await page.locator('.moye-editor h1').hover();
-  await page.locator('.guitar-pointer').waitFor();
-  assert.ok(
-    await page
-      .locator('.guitar-pointer')
-      .evaluate((el) => el.getAnimations({ subtree: true }).length > 0),
+  await page
+    .locator('.moye-editor p')
+    .first()
+    .click({ position: { x: 38, y: 10 } });
+  await caret.waitFor();
+  await page.waitForFunction(() => {
+    const range = getSelection().getRangeAt(0);
+    const tip = document.querySelector('.scene-caret').getBoundingClientRect();
+    const actual = range.getBoundingClientRect();
+    return (
+      range.collapsed && Math.abs(tip.left - actual.left) < 2 && Math.abs(tip.top - actual.top) < 2
+    );
+  });
+  await placeCaret();
+  const guitarPosition = await caret.boundingBox();
+  await page.locator('.moye-editor h2').first().hover();
+  assert.equal(await page.locator('.guitar-pointer').count(), 0);
+  assert.doesNotMatch(
+    await page.locator('.moye-editor').evaluate((e) => getComputedStyle(e).cursor),
+    /url\(/,
   );
-  await page.mouse.move(0, 0);
-  await page.locator('.guitar-pointer').waitFor({ state: 'detached' });
+  assert.equal((await caret.boundingBox()).x, guitarPosition.x);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(
+    (x) => document.querySelector('.scene-caret')?.getBoundingClientRect().x > x + 2,
+    guitarPosition.x,
+  );
+  await page.keyboard.press('Shift+ArrowLeft');
+  await caret.waitFor({ state: 'hidden' });
+  await page.keyboard.press('ArrowLeft');
+  await caret.waitFor();
+  const editor = page.locator('.moye-editor');
+  await editor.dispatchEvent('compositionstart');
+  await caret.waitFor({ state: 'hidden' });
+  await editor.dispatchEvent('compositionend');
+  await caret.waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => {
+    const svg = document.querySelector('.scene-caret:not([hidden]) svg');
+    return svg && svg.getAnimations({ subtree: true }).length === 0;
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 3840, height: 2160 });
   await page.screenshot({ type: 'jpeg', quality: 88, path: path.join(evidence, 'bocchi-4k.jpg') });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -261,6 +334,21 @@ try {
   await page.locator('.canvas').evaluate((el) => (el.scrollTop = 0));
   await button('切换源码模式').click();
   await page.locator('.moye-source').waitFor();
+  const sourceEditor = page.locator('textarea.moye-source');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await sourceEditor.focus();
+  await sourceEditor.evaluate((el) => el.setSelectionRange(4, 4));
+  await caret.waitFor();
+  const sourceX = (await caret.boundingBox()).x;
+  await sourceEditor.press('ArrowRight');
+  await page.waitForFunction(
+    (x) => document.querySelector('.scene-caret')?.getBoundingClientRect().x > x + 2,
+    sourceX,
+  );
+  await sourceEditor.press('Shift+ArrowRight');
+  await caret.waitFor({ state: 'hidden' });
+  await sourceEditor.evaluate((el) => el.blur());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const sourceLine = page.locator('.md-source-line').nth(250);
   await sourceLine.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   const sourceTop = await sourceLine.evaluate((el) => el.getBoundingClientRect().top);

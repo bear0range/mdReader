@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="161" cy="61" r="24" fill="black" stroke="none" opacity="0.25"/>
+  <path d="M-5 132q45-44 98-22t130-9M-5 151q61-42 117-22t113-9m-225 47q78-44 143-13t87 2" stroke-width="1.65" opacity="1"/>
+  <path d="M23 118q26-21 54-16 33 8 43 14-40-15-97 2z" fill="black" stroke="none" opacity="0.4"/>
+  <g transform="translate(49 100) rotate(0) scale(0.7875)">
+  <path d="M0 0q-8-6-5-24-4-12 1-25-3-11 5-31 0 14 4 29 5 14 2 24 3 20-5 28z" fill="black" stroke="none" opacity="0.76"/>
+  <path d="M1-54V9" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(62 99) rotate(0) scale(0.5625)">
+  <path d="M0 0q-8-6-5-24-4-12 1-25-3-11 5-31 0 14 4 29 5 14 2 24 3 20-5 28z" fill="black" stroke="none" opacity="0.76"/>
+  <path d="M1-54V9" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(73 100) rotate(0) scale(0.6875)">
+  <path d="M0 0q-8-6-5-24-4-12 1-25-3-11 5-31 0 14 4 29 5 14 2 24 3 20-5 28z" fill="black" stroke="none" opacity="0.76"/>
+  <path d="M1-54V9" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(154 112) rotate(0) scale(0.4875)">
+  <path d="M0 0q-8-6-5-24-4-12 1-25-3-11 5-31 0 14 4 29 5 14 2 24 3 20-5 28z" fill="black" stroke="none" opacity="0.76"/>
+  <path d="M1-54V9" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(163 109) rotate(0) scale(0.3625)">
+  <path d="M0 0q-8-6-5-24-4-12 1-25-3-11 5-31 0 14 4 29 5 14 2 24 3 20-5 28z" fill="black" stroke="none" opacity="0.76"/>
+  <path d="M1-54V9" stroke-width="1.65" opacity="1"/>
+  </g>
+  <path d="M93 108V83l20-15 22 15v27m-46-27 23-19 27 19m-38 22V88h7v17m10-15h7v9h-7z" stroke-width="1.65" opacity="1"/>
+  <path d="M17 185q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M29 184q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M41 183q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M53 182q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M65 181q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M77 180q27-23 47-27" stroke-width="1" opacity="0.53"/>
+  <path d="M89 179q27-23 47-27" stroke-width="1" opacity="0.53"/>
+</svg>

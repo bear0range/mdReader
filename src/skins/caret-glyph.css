@@ -1,0 +1,286 @@
+.skin-caret-glyph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 1px;
+  height: 100%;
+  overflow: visible;
+  color: color-mix(in srgb, var(--skin-caret-color) 64%, var(--ink));
+  pointer-events: none;
+}
+.caret-stem {
+  stroke: currentColor;
+  stroke-width: 1.55px;
+}
+.caret-miniature {
+  overflow: visible;
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.caret-detail {
+  fill: color-mix(in srgb, var(--skin-decoration) 65%, var(--paper));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.caret-solid,
+.caret-ink {
+  fill: currentColor;
+}
+.caret-guitar-string {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+}
+.caret-register,
+.caret-scope,
+.caret-comet,
+.caret-ribbon {
+  fill: none;
+}
+.caret-pendulum {
+  transform-origin: 0% 100%;
+}
+.caret-wing,
+.caret-cypress,
+.caret-flame,
+.caret-blossom {
+  transform-origin: 50% 95%;
+}
+.caret-ink {
+  --gesture: caret-bead 2.6s ease-in-out;
+}
+.caret-flame {
+  --gesture: caret-flicker 2.1s ease-in-out;
+}
+.caret-register {
+  --gesture: caret-align 2.8s steps(2, end);
+}
+.caret-scope {
+  --gesture: caret-trace 2s steps(3, end);
+}
+.caret-pendulum {
+  --gesture: caret-tick 1.7s ease-in-out alternate;
+}
+.caret-lock {
+  --gesture: caret-acquire 2.8s ease-in-out;
+}
+.caret-blossom {
+  --gesture: caret-breeze 3.4s ease-in-out alternate;
+}
+.caret-glint {
+  --gesture: caret-starflash 2.7s ease-in-out;
+}
+.caret-bubbles {
+  --gesture: caret-effervesce 2.8s ease-in-out;
+}
+.caret-windmill {
+  --gesture: caret-turn 7s linear;
+}
+.caret-comet {
+  --gesture: caret-streak 3.2s ease-out;
+}
+.caret-wing {
+  --gesture: caret-unfold 2.4s ease-in-out alternate;
+}
+.caret-hop {
+  --gesture: caret-hop 2.3s ease-out;
+}
+.caret-sprout {
+  --gesture: caret-emerge 3.2s steps(2, end);
+}
+.caret-cypress {
+  --gesture: caret-breeze 4s ease-in-out alternate;
+}
+.caret-raft {
+  --gesture: caret-bob 3s ease-in-out alternate;
+}
+.caret-drop {
+  --gesture: caret-drip 2.9s ease-in;
+}
+.caret-ribbon {
+  --gesture: caret-shimmer 3.8s ease-in-out alternate;
+}
+.caret-sun {
+  --gesture: caret-dusk 4.1s ease-in-out alternate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin-animate='true'] .caret-stem {
+    animation: caret-breathe 1.35s ease-in-out infinite;
+  }
+  [data-skin-animate='true'] .caret-detail {
+    animation: var(--gesture) infinite;
+  }
+  [data-skin-animate='true'] .caret-guitar-string {
+    animation: caret-pluck 1.8s ease-in-out infinite;
+  }
+}
+@keyframes caret-breathe {
+  0%,
+  35%,
+  100% {
+    opacity: 1;
+  }
+  67%,
+  77% {
+    opacity: 0.22;
+  }
+}
+/* The nut and bridge stay fixed while the midpoint of the string oscillates. */
+@keyframes caret-pluck {
+  0%,
+  37%,
+  100% {
+    d: path('M6.5 15.6Q11.2 10.2 16.2 4');
+  }
+  8% {
+    d: path('M6.5 15.6Q14.9 12.4 16.2 4');
+  }
+  16% {
+    d: path('M6.5 15.6Q8.3 7.8 16.2 4');
+  }
+  23% {
+    d: path('M6.5 15.6Q13 11.5 16.2 4');
+  }
+  30% {
+    d: path('M6.5 15.6Q10.4 9.4 16.2 4');
+  }
+}
+@keyframes caret-bead {
+  52% {
+    transform: translateY(1px) scale(0.76);
+    opacity: 0.65;
+  }
+}
+@keyframes caret-flicker {
+  38% {
+    transform: skewX(7deg) scaleY(0.82);
+  }
+  65% {
+    transform: skewX(-6deg);
+  }
+}
+@keyframes caret-align {
+  32% {
+    transform: translate(1.6px, -1px);
+  }
+  63% {
+    transform: none;
+  }
+}
+@keyframes caret-trace {
+  45% {
+    transform: scaleY(0.52);
+  }
+}
+@keyframes caret-tick {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes caret-acquire {
+  48% {
+    transform: scale(0.56);
+  }
+}
+@keyframes caret-breeze {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+@keyframes caret-starflash {
+  46% {
+    transform: scale(0.67);
+    opacity: 0.54;
+  }
+}
+@keyframes caret-effervesce {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  58% {
+    transform: translate(0.4px, -2.2px);
+    opacity: 1;
+  }
+  77% {
+    transform: translate(0.7px, -3.3px);
+    opacity: 0.18;
+  }
+}
+@keyframes caret-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes caret-streak {
+  0%,
+  65% {
+    opacity: 0.4;
+  }
+  83% {
+    transform: translate(1.8px, -0.8px);
+    opacity: 1;
+  }
+}
+@keyframes caret-unfold {
+  to {
+    transform: rotate(9deg) translateY(-0.9px);
+  }
+}
+@keyframes caret-hop {
+  0%,
+  44%,
+  83%,
+  100% {
+    transform: none;
+  }
+  60% {
+    transform: translateY(-2.3px) rotate(8deg);
+  }
+  73% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes caret-emerge {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes caret-bob {
+  to {
+    transform: translate(1px, -1.2px) rotate(-3deg);
+  }
+}
+@keyframes caret-drip {
+  0%,
+  52% {
+    opacity: 1;
+  }
+  78% {
+    transform: translate(-1px, 2.8px) scale(0.83);
+    opacity: 0.26;
+  }
+}
+@keyframes caret-shimmer {
+  to {
+    transform: skewX(-10deg) scaleY(0.78);
+    opacity: 0.65;
+  }
+}
+@keyframes caret-dusk {
+  to {
+    transform: translate(-0.8px, 1.7px);
+    opacity: 0.69;
+  }
+}

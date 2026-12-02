@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(32 52) rotate(-6) scale(1)">
+  <rect x="0" y="0" width="149" height="125" rx="6" opacity="1"/>
+  <rect x="5" y="25" width="139" height="93" rx="4" opacity="1"/>
+  <rect x="8" y="6" width="133" height="14" rx="2" opacity="1"/>
+  <circle cx="19" cy="13" r="3.3" opacity="1"/>
+  <circle cx="35" cy="13" r="3.3" opacity="1"/>
+  <circle cx="51" cy="13" r="3.3" opacity="1"/>
+  <circle cx="67" cy="13" r="3.3" opacity="1"/>
+  <path d="M94 10h36m-36 5h36" stroke-width="1.65" opacity="1"/>
+  <circle cx="76" cy="71" r="39" opacity="1"/>
+  <circle cx="76" cy="71" r="32" opacity="1"/>
+  <circle cx="76" cy="71" r="15" opacity="1"/>
+  <circle cx="76" cy="71" r="11" opacity="1"/>
+  <path d="M13 34h9m104 0h9" stroke-width="1.15" opacity="1"/>
+  <path d="M13 49h9m104 0h9" stroke-width="1.15" opacity="1"/>
+  <path d="M13 64h9m104 0h9" stroke-width="1.15" opacity="1"/>
+  <path d="M13 79h9m104 0h9" stroke-width="1.15" opacity="1"/>
+  <path d="M13 94h9m104 0h9" stroke-width="1.15" opacity="1"/>
+  <circle cx="11" cy="111" r="2" fill="black" stroke="none" opacity="1"/>
+  <circle cx="137" cy="111" r="2" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <path d="M168 144q30 11 4 27-11 8-36 9-35 1-48 9-12 6-26 4" stroke-width="2.5" opacity="1"/>
+  <g transform="translate(45 187) rotate(13) scale(1)">
+  <rect x="0" y="0" width="15" height="7" rx="2" opacity="1"/>
+  <path d="M0 2h-15m15 3h-15" stroke-width="1.65" opacity="1"/>
+  </g>
+  <path d="M31 39l-8-9m17 6-3-13m-14 26-11-2" stroke-width="1.65" opacity="1"/>
+</svg>

@@ -118,7 +118,7 @@ try {
     }),
   ]);
   const { url } = JSON.parse(line[0]);
-  const [major, minor] = version.split('.').map(Number);
+  const [major, minor, patch] = version.split('.').map(Number);
   if (major > 1 || (major === 1 && minor >= 6)) {
     const settings = await (await fetch(url + '/api/ai/settings')).json();
     for (const id of ['deepseek', 'openai', 'anthropic', 'gemini', 'openrouter']) {
@@ -156,6 +156,22 @@ try {
       assert.ok((await image.arrayBuffer()).byteLength > 0);
     }
     console.log('PASS installed skin store, author template, schema and all 20 offline covers');
+    if (major > 1 || minor > 6 || (minor === 6 && patch >= 1)) {
+      for (const { id } of builtInSkins) {
+        const resources = [
+          'scenes/' + id + '.webp',
+          'chrome/' + id + '-band.svg',
+          'chrome/' + id + '-side.svg',
+        ];
+        for (const file of resources) {
+          const asset = await fetch(url + '/skins/' + file);
+          assert.equal(asset.status, 200, file);
+          const expected = await fs.readFile(path.join('public/skins', file));
+          assert.ok(Buffer.from(await asset.arrayBuffer()).equals(expected), file);
+        }
+      }
+      console.log('PASS all 60 installed paintings, toolbar and sidebar illustrations match the release source');
+    }
   }
   for (const [format, magic] of [
     ['pdf', '%PDF-'],

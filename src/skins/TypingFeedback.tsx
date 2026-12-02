@@ -2,97 +2,15 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { editorShortcut } from '../editor/shortcuts';
 import { useAppearance } from './appearance';
+import { InsertionCaret } from './InsertionCaret';
+import { caretRect, editorAt } from './caretGeometry';
 import './typing.css';
-
-function editorAt(target: EventTarget | null) {
-  if (!(target instanceof Element)) return null;
-  const editor = target.closest<HTMLElement>(
-    '.moye-editor[contenteditable="true"], textarea.moye-source',
-  );
-  if (!editor?.closest('.canvas') || editor.closest('[inert]')) return null;
-  return editor;
-}
-
-function caretRect(editor: HTMLElement) {
-  if (editor instanceof HTMLTextAreaElement) {
-    if (editor.selectionStart !== editor.selectionEnd) return;
-    // The source editor already mirrors the textarea's font, wrapping and active row.
-    const text = editor.parentElement?.querySelector('.md-source-active')?.firstChild;
-    if (!(text instanceof Text)) return;
-    const end = editor.selectionEnd;
-    const start = end ? editor.value.lastIndexOf('\n', end - 1) + 1 : 0;
-    if (end - start > text.length) return;
-    const range = document.createRange();
-    range.setStart(text, end - start);
-    range.collapse(true);
-    return range.getBoundingClientRect();
-  }
-  const selection = window.getSelection();
-  if (!selection?.rangeCount || !selection.isCollapsed || !editor.contains(selection.focusNode))
-    return;
-  return selection.getRangeAt(0).getBoundingClientRect();
-}
 
 export default function TypingFeedback() {
   const { active, library } = useAppearance();
   const typing = active.details?.controls?.typing ?? 'none';
   const press = active.details?.controls?.press ?? 'none';
   const layer = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (active.scene !== 'bocchi-live' || !library.motionEnabled) return;
-    const cursor = document.createElement('i');
-    cursor.className = 'guitar-pointer';
-    cursor.setAttribute('aria-hidden', 'true');
-    let frame = 0;
-    let x = 0,
-      y = 0;
-    let strings: Animation | undefined;
-    function hide() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      strings?.cancel();
-      cursor.remove();
-    }
-    function move(event: PointerEvent) {
-      if (
-        event.pointerType !== 'mouse' ||
-        document.documentElement.dataset.skinAnimate !== 'true' ||
-        !(event.target instanceof Element) ||
-        !event.target.closest('.moye-editor, textarea.moye-source') ||
-        event.target.closest('a, button, [contenteditable="false"]')
-      )
-        return hide();
-      x = event.clientX - 2;
-      y = event.clientY - 15;
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (!cursor.isConnected) document.body.append(cursor);
-        cursor.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
-        if (strings?.playState !== 'running') {
-          strings = cursor.animate(
-            [
-              { transform: 'rotate(-51deg) scaleY(1)' },
-              { transform: 'rotate(-51deg) scaleY(2.8)' },
-            ],
-            { duration: 65, iterations: 4, direction: 'alternate', pseudoElement: '::after' },
-          );
-        }
-      });
-    }
-    document.addEventListener('pointermove', move, { passive: true });
-    document.documentElement.addEventListener('pointerleave', hide);
-    document.addEventListener('keydown', hide);
-    window.addEventListener('blur', hide);
-    return () => {
-      document.removeEventListener('pointermove', move);
-      document.documentElement.removeEventListener('pointerleave', hide);
-      document.removeEventListener('keydown', hide);
-      window.removeEventListener('blur', hide);
-      hide();
-    };
-  }, [active.scene, library.motionEnabled]);
 
   useEffect(() => {
     const host = layer.current;
@@ -201,8 +119,13 @@ export default function TypingFeedback() {
   }, [typing, press, library.motionEnabled]);
 
   // Keep effects outside contenteditable, its mutation observer, and the export subtree.
-  return createPortal(
-    <span ref={layer} className="skin-typing-layer" aria-hidden="true" />,
-    document.body,
+  return (
+    <>
+      {active.scene && <InsertionCaret scene={active.scene} />}
+      {createPortal(
+        <span ref={layer} className="skin-typing-layer" aria-hidden="true" />,
+        document.body,
+      )}
+    </>
   );
 }

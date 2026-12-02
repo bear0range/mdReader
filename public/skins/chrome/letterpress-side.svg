@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(29 32) rotate(0) scale(1.2)">
+  <circle cx="0" cy="0" r="5" opacity="1"/>
+  <path d="M-10 0h20M0-10v20" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(184 179) rotate(0) scale(1.2)">
+  <circle cx="0" cy="0" r="5" opacity="1"/>
+  <path d="M-10 0h20M0-10v20" stroke-width="1.65" opacity="1"/>
+  </g>
+  <g transform="translate(33 53) rotate(-6) scale(1)">
+  <rect x="0" y="0" width="137" height="110" rx="0" opacity="1"/>
+  <rect x="5" y="5" width="127" height="100" rx="0" opacity="1"/>
+  <path d="M11 13h38v44H11zm1 50h36v34H12z" fill="black" stroke="none" opacity="0.32"/>
+  <path d="M57 16h65m-65 6h46m-46 6h60m-60 6h49m-49 6h65m-65 6h51m-51 14h65m-65 8h50m-50 8h60m-60 8h54m-54 9h64" stroke-width="1.65" opacity="1"/>
+  <path d="m16 47 12-28 15 28m-23-8h18M19 71h21m-20 7h14m-13 7h16" stroke-width="2.8" opacity="1"/>
+  </g>
+  <path d="M23 171h114m-108 5v9m9-9v5m9-5v5m9-5v9m9-9v5m9-5v5m9-5v9" stroke-width="1.2" opacity="1"/>
+</svg>

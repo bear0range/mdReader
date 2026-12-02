@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="111" cy="105" r="73" opacity="1"/>
+  <circle cx="111" cy="105" r="68" opacity="0.5"/>
+  <circle cx="111" cy="105" r="53" opacity="0.6"/>
+  <g transform="translate(111 105) rotate(0) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(11.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(22.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(33.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(45) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(56.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(67.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(78.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(90) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(101.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(112.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(123.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(135) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(146.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(157.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(168.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(180) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(191.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(202.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(213.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(225) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(236.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(247.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(258.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(270) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(281.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(292.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(303.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(315) scale(1)">
+  <path d="M0-72v8" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(326.25) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(337.5) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(348.75) scale(1)">
+  <path d="M0-72v3" stroke-width="1.25" opacity="1"/>
+  </g>
+  <g transform="translate(111 105) rotate(-30) scale(1)">
+  <ellipse rx="95" ry="32"/>
+  </g>
+  <g transform="translate(111 105) rotate(22) scale(1)">
+  <ellipse rx="84" ry="40" opacity=".65"/>
+  </g>
+  <path d="M53 138l37-40 23 12 33-53m-33 53 46 14" stroke-width="1.2" opacity="1"/>
+  <g transform="translate(90 98) rotate(0) scale(0.6)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(112 110) rotate(0) scale(0.9)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(146 57) rotate(0) scale(0.6)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(159 124) rotate(0) scale(0.4)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(52 138) rotate(0) scale(0.5)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <circle cx="115" cy="29" r="6" opacity="1"/>
+  <circle cx="64" cy="183" r="3" opacity="1"/>
+  <path d="M19 183q32 7 59-4m-50 10q15 4 32 0" stroke-width="1.1" opacity="1"/>
+</svg>

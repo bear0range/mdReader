@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(38 42) rotate(-9) scale(1)">
+  <path d="M0 0h123v112H0zM7 7h109v98H7z" stroke-width="1.65" opacity="1"/>
+  <path d="M8 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M18 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M28 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M38 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M48 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M58 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M68 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M78 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M88 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M98 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M108 0v4m0 104v4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 9h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 20h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 31h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 42h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 53h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 64h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 75h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 86h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <path d="M0 97h4m115 0h4" stroke-width="1.25" opacity="1"/>
+  <circle cx="62" cy="48" r="31" opacity="1"/>
+  <g transform="translate(63 46) rotate(0) scale(1.6)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(37 79) rotate(0) scale(0.5)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  <g transform="translate(90 22) rotate(0) scale(0.4)">
+  <path d="M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-1 0-10Z" fill="black" stroke="none" opacity="1"/>
+  </g>
+  </g>
+  <g transform="translate(70 128) rotate(8) scale(1.44)">
+  <rect x="0" y="0" width="66" height="42" rx="2" opacity="1"/>
+  <path d="M2 3l31 24L64 3M2 39l20-18m42 18L43 21" stroke-width="1.35" opacity="1"/>
+  </g>
+  <path d="M111 57q14-11 30-3t34 0 33-3m-95 14q14-11 30-3t34 0 34-3m-96 14q14-11 30-3t34 0 33-3" stroke-width="1.35" opacity="1"/>
+</svg>

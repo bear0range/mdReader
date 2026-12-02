@@ -1,5 +1,5 @@
-/* A single registered image runs underneath the bars, tree, margins and page.
-   No background attachment to the scrolling document, and no copied 4K layers. */
+/* The illustration is registered to the reading viewport. The file cabinet
+   and top frieze use their own scalable drawings in the current skin's inks. */
 :where(:root[data-scene]) {
   --edge: color-mix(in srgb, var(--ink) 18%, transparent);
   --casing: 1px solid var(--edge);
@@ -7,7 +7,8 @@
   --tempo: 7s;
   --reveal: scene-unfold;
   --scene-tone: color-mix(in srgb, var(--paper) 80%, var(--side));
-  --chrome-wash: color-mix(in srgb, var(--scene-tone) 78%, transparent);
+  --chrome-paper: color-mix(in srgb, var(--scene-tone) 94%, var(--skin-decoration));
+  --cabinet-paper: color-mix(in srgb, var(--scene-tone) 88%, var(--skin-decoration));
 }
 :root[data-scene] .app {
   position: relative;
@@ -21,16 +22,69 @@
   pointer-events: none;
   background: var(--scene-tone) var(--scene-art, none) center / cover no-repeat;
 }
+.scene-desk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+:root[data-scene] .scene-desk {
+  position: relative;
+  isolation: isolate;
+}
 [data-skin-animate='true'] .scene-paint {
   animation: var(--reveal) 320ms ease-out both;
 }
 :root[data-scene] .sidebar::before {
-  display: none;
+  display: block;
+  position: absolute;
+  z-index: -1;
+  content: '';
+  inset: 0 0 clamp(115px, 18vh, 180px);
+  margin: 0;
+  border-radius: 0;
+  pointer-events: none;
+  background: linear-gradient(155deg, var(--accent) 42%, var(--skin-decoration));
+  mask: var(--cabinet-art) 50% 100% / min(100%, 265px) auto no-repeat;
+  opacity: 0.42;
 }
 :root[data-scene]
   :is(.tabbar, .document-bar, .format-bar, .statusbar, .sidebar, .outline, .assistant-slot) {
-  background-color: var(--chrome-wash);
+  background-color: var(--chrome-paper);
   border-color: var(--edge);
+}
+:root[data-scene] .sidebar {
+  background-color: var(--cabinet-paper);
+}
+:root[data-scene] :is(.tabbar, .document-bar, .brand-row, .format-bar) {
+  position: relative;
+}
+:root[data-scene] :is(.tabbar, .document-bar, .brand-row, .format-bar)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--accent);
+  mask: var(--ribbon-art) right bottom / auto 21px repeat-x;
+  opacity: 0.28;
+}
+:root[data-scene] .format-bar::before {
+  /* The two ends carry the repeat; editing controls retain an uninterrupted ground. */
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0,
+    transparent max(0px, calc(50% - 183px)),
+    transparent min(100%, calc(50% + 183px)),
+    var(--accent)
+  );
+  mask-size: auto 29px;
+  mask-position: left center;
+  opacity: 0.54;
+}
+:root[data-scene] .document-bar::before {
+  mask-size: auto 9px;
+  opacity: 0.24;
 }
 :root[data-scene] .brand-row {
   border-color: var(--edge);
@@ -77,7 +131,18 @@
   border: var(--casing);
 }
 :root[data-scene] .empty-main {
-  background: var(--chrome-wash);
+  background: transparent;
+}
+:root[data-scene] .empty-main:has(> h2)::before {
+  content: '';
+  display: block;
+  height: min(17vh, 125px);
+  margin-bottom: 10px;
+  background: var(--accent);
+  mask: var(--cabinet-art) center / contain no-repeat;
+}
+:root[data-scene] .empty-main:has(> h2) > svg {
+  display: none;
 }
 :root[data-scene] .outline nav button.selected {
   box-shadow: inset 3px 0 var(--accent);
@@ -138,21 +203,31 @@
 .scene-shelf-label svg:last-child {
   margin-left: auto;
 }
-@media (max-width: 819px) {
-  :root[data-scene] :is(.sidebar, .outline, .assistant-slot) {
-    /* Fly-outs sit above the document. Paint the same registered image here to exclude text behind them. */
-    background:
-      linear-gradient(var(--chrome-wash), var(--chrome-wash)),
-      var(--scene-art) center / cover fixed,
-      var(--paper);
+@media (max-height: 560px) {
+  :root[data-scene] .sidebar::before {
+    inset-block-end: 145px;
+    mask-size: min(36%, 110px) auto;
+    mask-position: right 8px bottom;
   }
+}
+@media (max-width: 819px) {
   :root[data-scene] .manuscript {
     width: calc(100% - 16px);
     padding-inline: clamp(14px, 4cqw, 30px);
   }
 }
+@media (max-width: 560px) {
+  :root[data-scene] .format-bar::before {
+    background: var(--accent);
+    mask-size: auto 7px;
+    mask-position: left bottom;
+    opacity: 0.32;
+  }
+}
 @media (forced-colors: active), print {
-  .scene-paint {
+  .scene-paint,
+  :root[data-scene]
+    :is(.sidebar, .tabbar, .document-bar, .brand-row, .format-bar, .empty-main)::before {
     display: none;
   }
 }
