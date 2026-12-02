@@ -1,5 +1,15 @@
 # 墨页 Windows 验收
 
+## 1.7.0 模型更新与本机加密密钥
+
+|需求|实现位置|实测结果|
+|---|---|---|
+|AI02 更新内置及在线目录|server/ai-providers.mjs、server/ai.mjs、src/assistant/Assistant.tsx|官方预设含 GPT‑6.2、Claude Fable 5.2、Gemini 4、Qwen4‑Max、GLM‑5.4。经墨页匿名访问 OpenRouter，取得 375 个目录项，含新型号；过滤批处理专用项。百炼两地域真实目录地址均返回预期的缺密钥错误，使用测试响应验证分页和文本型号筛选。|
+|AI03 密钥加密、更换、删除|server/ai-secrets.mjs、server/main.mjs、src/assistant/Assistant.tsx|Windows 进程重启后可解密使用，主窗口和文件窗口共享替换、删除结果。扫描临时数据目录未发现合成密钥明文。损坏密文后提示重新输入或删除，错误时没有向模型服务发送请求。|
+|用户操作与发行|tests/ai-credentials.test.mjs、tests/ai.test.mjs、tests/e2e.mjs、tests/updates-desktop.mjs|真实 Edge 验证自动读取、新型号选择、刷新失败保留选择、更换、撤销及保存删除。安装态验证本机加密文件与删除。完整项目检查通过，包括 43 项 Node 测试与浏览器套件。|
+
+云端目录与推理权限取决于服务商和账户。本次未使用付费云密钥发起生成。Windows x64 安装包共 96,735,219 字节，SHA-256 为 `77a977ddbcfdd9c313432aeb88f8bc826980d0abd6ecf51d7b20cd5bc2066c02`。
+
 ## 1.6.0 写作助手模型选择
 
 |需求|实现|验证与结论|

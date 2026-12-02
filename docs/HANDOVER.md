@@ -10,7 +10,7 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local-model.ps1
 ```
 
-其他机器可直接从内置云服务和模型中选择，或使用 Ollama 与自定义兼容服务。[模型设置与目录维护](AI_PROVIDERS.md)密钥不写入工作区或 GitHub。一直使用本地编辑与本地模型时，无需付费服务。
+其他机器可直接从内置云服务和模型中选择，或使用 Ollama 与自定义兼容服务。模型密钥由 Windows 当前用户加密保存，在模型设置里更换或删除。仅使用本地编辑与本地模型时无需付费服务。[模型设置与目录维护](AI_PROVIDERS.md)
 
 ## GitHub 更新
 

@@ -78,6 +78,16 @@
   line-height: 1.5;
   font-weight: 400;
 }
+.ai-key-field {
+  display: grid;
+  gap: 7px;
+}
+.ai-key-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 .ai-discovery {
   display: flex;
   flex-wrap: wrap;

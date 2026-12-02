@@ -1,7 +1,8 @@
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { providers } from './ai-providers.mjs';
+import { createCredentialStore } from './ai-secrets.mjs';
 
 const catalog = new Map(providers.map((provider) => [provider.id, provider]));
 const editInstruction =
@@ -50,17 +51,16 @@ function loadSettings(saved = {}) {
   };
 }
 
-function connectionFor(settings, draft, credentials) {
+function connectionFor(settings, draft) {
   const provider = catalog.get(draft.provider);
   if (!provider) invalid('服务类型无效');
   const { id, endpoint, editableEndpoint } = provider;
   const local = provider.protocol === 'ollama';
   const address = base(draft.endpoint ?? settings.endpoints[id], local);
   if (!editableEndpoint && address !== base(endpoint, false)) invalid('该服务使用固定的官方地址');
-  const saved = credentials.get(id);
-  let key = saved?.address === address ? saved.key : '';
-  if (draft.key !== undefined) key = string(draft.key, 4096, '密钥无效', true).trim();
-  return { provider, address, key: local ? '' : key };
+  const key =
+    draft.key === undefined ? undefined : string(draft.key, 4096, '密钥无效', true).trim();
+  return { provider, address, key };
 }
 
 function requestHeaders({ provider, key }) {
@@ -136,6 +136,7 @@ const specializedGemini =
 function chatModelId(provider, row) {
   const raw = provider.protocol === 'ollama' ? row?.name : row?.id;
   if (typeof raw !== 'string' || !raw.trim() || raw.length > 200) return null;
+  if (provider.id === 'openrouter' && raw.endsWith(':batch')) return null;
   const id = provider.id === 'gemini' ? raw.replace(/^models\//, '') : raw;
   const output =
     row.architecture?.output_modalities ??
@@ -154,10 +155,10 @@ function chatModelId(provider, row) {
   return id || null;
 }
 
-export async function createAIService({ dataDir, fetcher = fetch }) {
+export async function createAIService({ dataDir, credentialDir = dataDir, fetcher = fetch }) {
   await mkdir(dataDir, { recursive: true });
   const file = join(dataDir, 'assistant-v1.json');
-  const credentials = new Map();
+  const credentials = createCredentialStore(credentialDir);
   let config = loadSettings(),
     pending = Promise.resolve(),
     busy = false;
@@ -166,21 +167,51 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
   }
-  const summary = () => ({
-    ...config,
-    providers,
-    hasKey: credentials.has(config.provider),
-    keyedProviders: Array.from(credentials.keys()),
-  });
+  async function summary() {
+    const current = config;
+    const keys = await Promise.all(
+      providers.map(async ({ id, protocol }) => {
+        const address = current.endpoints[id];
+        if (protocol === 'ollama' || !address) return null;
+        return (await credentials.has(id, address)) ? id : null;
+      }),
+    );
+    const keyedProviders = keys.filter(Boolean);
+    return {
+      ...current,
+      providers,
+      keyStorage: credentials.kind,
+      hasKey: keyedProviders.includes(current.provider),
+      keyedProviders,
+    };
+  }
+  async function writeSettings(settings) {
+    const tmp = file + '.' + randomUUID();
+    try {
+      await writeFile(tmp, JSON.stringify(settings), { mode: 0o600, flag: 'wx' });
+      await rename(tmp, file);
+    } finally {
+      await rm(tmp, { force: true });
+    }
+  }
   function save(change) {
     const operation = pending.then(async () => {
       const next = structuredClone(config);
-      const after = change(next);
-      const tmp = file + '.' + randomUUID();
-      await writeFile(tmp, JSON.stringify(next), { mode: 0o600 });
-      await rename(tmp, file);
-      config = next;
-      after?.();
+      const credentialEdit = await change(next);
+      try {
+        await writeSettings(next);
+        if (credentialEdit) {
+          try {
+            await credentialEdit.commit();
+          } catch (error) {
+            await writeSettings(config);
+            throw error;
+          }
+        }
+        config = next;
+      } finally {
+        await credentialEdit?.discard?.();
+      }
       return summary();
     });
     pending = operation.catch(() => {});
@@ -211,13 +242,42 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
     }
   }
   async function listModels({ provider, address }, headers, signal) {
+    if (provider.id === 'qwen' || provider.id === 'qwen-intl') {
+      const url = new URL('/api/v1/models?capabilities=TG&providers=qwen&page_size=50', address);
+      const ids = new Set();
+      for (let page = 1; page <= 100; page++) {
+        url.searchParams.set('page_no', String(page));
+        const { output } = await upstream(url.href, { headers }, signal);
+        if (
+          !Array.isArray(output?.models) ||
+          output.page_no !== page ||
+          !Number.isSafeInteger(output.page_size) ||
+          output.page_size <= 0 ||
+          !Number.isSafeInteger(output.total) ||
+          output.total < 0
+        )
+          invalid('百炼模型目录分页无效，请重试', 502);
+        for (const row of output.models) {
+          if (
+            typeof row?.model === 'string' &&
+            row.model.trim() &&
+            row.model.length <= 200 &&
+            (!row.capabilities || row.capabilities.includes('TG'))
+          )
+            ids.add(row.model);
+        }
+        if (page * output.page_size >= output.total) return { models: [...ids] };
+        if (!output.models.length) break;
+      }
+      invalid('未能完整读取百炼模型目录，请重试', 502);
+    }
     const local = provider.protocol === 'ollama';
     const languageModels = provider.id === 'xai';
     const url = new URL(
       address + (local ? '/api/tags' : languageModels ? '/language-models' : '/models'),
     );
     if (provider.id === 'siliconflow') url.searchParams.set('sub_type', 'chat');
-    const models = new Set();
+    const models = new Map();
     const cursors = new Set();
     for (;;) {
       const data = await upstream(url.href, { headers }, signal);
@@ -225,7 +285,14 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
       if (!Array.isArray(rows)) invalid('服务未返回模型列表', 502);
       for (const row of rows) {
         const id = chatModelId(provider, row);
-        if (id) models.add(id);
+        if (!id) continue;
+        // OpenAI-compatible catalogs use Unix seconds. Claude uses an ISO timestamp.
+        const timestamp =
+          typeof row.created === 'number'
+            ? row.created * 1000
+            : Date.parse(row.created_at ?? row.modified_at);
+        const time = Number.isFinite(timestamp) ? timestamp : 0;
+        models.set(id, Math.max(time, models.get(id) ?? 0));
       }
       if (provider.protocol !== 'anthropic' || !data.has_more) break;
       const cursor = data.last_id;
@@ -234,25 +301,24 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
       cursors.add(cursor);
       url.searchParams.set('after_id', cursor);
     }
-    return { models: Array.from(models) };
+    // Stable sorting preserves the provider's ordering when dates are absent or equal.
+    return { models: [...models.keys()].sort((a, b) => models.get(b) - models.get(a)) };
   }
   async function handle(req, res, url, b) {
     if (!url.pathname.startsWith('/api/ai/')) return false;
     const route = url.pathname.slice(8),
       method = req.method;
     let result;
-    if (route === 'settings' && method === 'GET') result = summary();
+    if (route === 'settings' && method === 'GET') result = await summary();
     else if (route === 'settings' && method === 'PUT')
       result = await save((next) => {
-        const { provider, address, key } = connectionFor(next, b, credentials);
+        const { provider, address, key } = connectionFor(next, b);
         const p = provider.id;
         next.provider = p;
         next.endpoints[p] = address;
         next.models[p] = string(b.model, 200, '模型名过长', true).trim();
-        return () => {
-          if (key) credentials.set(p, { address, key });
-          else credentials.delete(p);
-        };
+        if (provider.protocol !== 'ollama' && key !== undefined)
+          return credentials.prepare(p, address, key);
       });
     else if (route === 'skills' && method === 'POST')
       result = await save((next) => {
@@ -278,12 +344,9 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
       (route === 'generate' && method === 'POST')
     ) {
       const listing = route === 'models';
-      const connection = connectionFor(
-        config,
-        listing && method === 'POST' ? b : config,
-        credentials,
-      );
-      const { provider, address, key } = connection;
+      const current = config;
+      const connection = connectionFor(current, listing && method === 'POST' ? b : current);
+      const { provider, address } = connection;
       const p = provider.id;
       if (listing && !provider.supportsModelList)
         invalid('该服务请从推荐模型中选择，或填写模型 ID');
@@ -292,13 +355,10 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
         !listing &&
         expected &&
         (expected.provider !== p ||
-          expected.model !== config.models[p] ||
+          expected.model !== current.models[p] ||
           expected.endpoint !== address)
       )
         invalid('模型设置已变更，请重新打开写作助手确认连接', 409);
-      if (provider.requiresKey && !key && !(listing && p === 'openrouter'))
-        invalid('请先填写 ' + provider.name + ' 的 API Key');
-      const headers = requestHeaders(connection);
       const controller = new AbortController(),
         onClose = () => controller.abort();
       res.once('close', onClose);
@@ -307,10 +367,17 @@ export async function createAIService({ dataDir, fetcher = fetch }) {
         AbortSignal.timeout(route === 'models' ? 12000 : 180000),
       ]);
       try {
+        const key =
+          provider.protocol === 'ollama'
+            ? ''
+            : (connection.key ?? (await credentials.get(p, address)));
+        if (provider.requiresKey && !key && !(listing && p === 'openrouter'))
+          invalid('请先填写 ' + provider.name + ' 的 API Key');
+        const headers = requestHeaders({ provider, key });
         if (listing) result = await listModels(connection, headers, signal);
         else {
           if (busy) invalid('已有生成任务正在执行', 429);
-          const model = string(config.models[p], 200, '请先设置模型');
+          const model = string(current.models[p], 200, '请先设置模型');
           const target = string(b.target, 100000, '文本为空或超过 10 万字符');
           const context = string(b.context ?? '', 6000, '上下文过长', true);
           const prompt = string(b.instruction, 4000, '请填写编辑指令');

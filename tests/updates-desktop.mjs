@@ -138,6 +138,24 @@ try {
     assert.equal(reread.endpoints.deepseek, 'https://api.deepseek.com');
     assert.ok(!JSON.stringify(reread).includes('installer-contract-test'));
     console.log('PASS installed AI provider catalog and saving a cloud model without an endpoint');
+    if (major > 1 || minor >= 7) {
+      assert.equal(reread.keyStorage, 'windows-dpapi');
+      assert.ok(reread.hasKey);
+      assert.ok(reread.providers.find((p) => p.id === 'openai').models.includes('gpt-6.2-sol'));
+      const directory = path.join(data, 'ai-credentials');
+      const blobs = (await fs.readdir(directory)).filter((name) => name.endsWith('.dpapi'));
+      assert.equal(blobs.length, 1);
+      const encrypted = await fs.readFile(path.join(directory, blobs[0]));
+      assert.ok(encrypted.length > 32 && !encrypted.includes('installer-contract-test'));
+      const removed = await fetch(url + '/api/ai/settings', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'deepseek', model, key: '' }),
+      });
+      assert.equal(removed.status, 200);
+      assert.equal((await removed.json()).hasKey, false);
+      assert.deepEqual(await fs.readdir(directory), []);
+      console.log('PASS installed model refresh, Windows DPAPI storage and credential deletion');
+    }
   }
   if (major > 1 || (major === 1 && minor >= 4)) {
     const schema = await (await fetch(url + '/skins/schema-v1.json')).json();

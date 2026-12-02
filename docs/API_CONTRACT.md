@@ -24,8 +24,8 @@
 |GET /skins、PATCH /skins|读取皮肤库，或修改 selected、motionEnabled|返回 selected、motionEnabled、custom|
 |POST /skins、DELETE /skins|导入完整 v1 皮肤包，或按 id 移除自定义皮肤|返回更新后的皮肤库。协议见[皮肤制作说明](SKINS.md)。|
 |POST /export|format = docx/pdf/html、name、html；可附 path、markdown|附件字节及 MIME|
-|GET /ai/settings|无|provider、endpoints、models、skills、hasKey、keyedProviders、providers|
-|PUT /ai/settings|provider、model、可选 key，Ollama 或 custom 可带 endpoint|配置摘要|
+|GET /ai/settings|无|provider、endpoints、models、skills、hasKey、keyedProviders、providers、keyStorage|
+|PUT /ai/settings|provider、model、可选 key，Ollama 或 custom 可带 endpoint|key 省略时保留该地址的凭据，新值替换，空串删除。返回配置摘要|
 |GET /ai/models|无|当前已保存服务的模型 ID 列表 {models}|
 |POST /ai/models|草稿 provider，可选 endpoint、key|只读取该连接的模型列表，成功和失败均保留原有设置|
 |POST /ai/skills、DELETE /ai/skills|新增 name、prompt；编辑附 id；删除用 id|配置摘要|
@@ -37,4 +37,4 @@
 
 前端在发起 AI 请求时记录原文、选区源码起止偏移，用户采纳前再次对比原文。服务端不通过模型直接修改文件。用户采纳后走与普通编辑相同的保存和历史链路。
 
-`providers` 为本机提供的目录。每项包含 id、name、endpoint、models、protocol、requiresKey、editableEndpoint 和 supportsModelList。预设地址由服务端校验。keyedProviders 仅列出本次进程内已有密钥的服务 ID。读取草稿模型目录时，密钥仅用于匹配的服务与地址。
+`providers` 为本机提供的目录。每项包含 id、name、endpoint、models、protocol、requiresKey、editableEndpoint 和 supportsModelList。预设地址由服务端校验。keyedProviders 列出各自已配置端点在本机保存了密钥的服务 ID。读取草稿模型目录时，密钥仅用于匹配的服务与地址。

@@ -164,6 +164,22 @@ try {
   const modelPicker = page.getByLabel('模型', { exact: true });
   const secretInput = page.locator('.ai-pane input[type=password]');
   const initial = await request('ai/settings');
+  const cloudLists = [];
+  let catalogueError = false;
+  // Exercise automatic discovery without passing synthetic credentials to public services.
+  await page.route('**/api/ai/models', async (route) => {
+    const draft = route.request().postDataJSON();
+    if (draft?.provider === 'custom' && new URL(draft.endpoint).hostname === '127.0.0.1') {
+      return route.continue();
+    }
+    cloudLists.push(draft);
+    await route.fulfill({
+      status: catalogueError ? 502 : 200,
+      json: catalogueError
+        ? { error: '测试模型目录暂时不可用' }
+        : { models: ['fixture-current-model'] },
+    });
+  });
   for (const provider of ['openai', 'gemini', 'anthropic', 'deepseek']) {
     await providerPicker.selectOption(provider);
     assert.equal(await page.getByLabel('服务地址').count(), 0);
@@ -174,6 +190,7 @@ try {
     await secretInput.fill('ui-fixture-' + provider);
   }
   assert.equal((await request('ai/settings')).provider, initial.provider);
+  assert.deepEqual(cloudLists, []);
   const selectedModel = await modelPicker.inputValue();
   await page.screenshot({ path: join(evidence, 'ai-model-picker.png') });
   await page.getByRole('button', { name: '保存连接' }).click();
@@ -190,6 +207,32 @@ try {
   );
   assert.equal(await modelPicker.inputValue(), selectedModel);
   assert.equal(await secretInput.inputValue(), '');
+  await modelPicker
+    .locator('option[value="fixture-current-model"], option')
+    .filter({ hasText: 'fixture-current-model' })
+    .waitFor({ state: 'attached' });
+  assert.equal(cloudLists.length, 1);
+  assert.equal(cloudLists[0]?.provider, 'deepseek');
+  assert.equal(cloudLists[0]?.key, undefined);
+  catalogueError = true;
+  await page.getByRole('button', { name: '读取模型列表' }).click();
+  await page.getByRole('alert').filter({ hasText: '测试模型目录暂时不可用' }).waitFor();
+  await modelPicker.selectOption('fixture-current-model');
+  await page.getByRole('button', { name: '删除密钥', exact: true }).click();
+  await page.getByRole('button', { name: '撤销删除', exact: true }).click();
+  await secretInput.fill('ui-fixture-replacement');
+  assert.ok(cloudLists.every((item) => item.key === undefined));
+  catalogueError = false;
+  await page.getByRole('button', { name: '保存连接' }).click();
+  await page.getByText('管理自定义 Skill').waitFor();
+  assert.equal((await request('ai/settings')).models.deepseek, 'fixture-current-model');
+  await page.getByRole('button', { name: '模型设置', exact: true }).click();
+  await page.getByRole('button', { name: '删除密钥', exact: true }).click();
+  await page.getByRole('button', { name: '保存连接' }).click();
+  await page.getByText('管理自定义 Skill').waitFor();
+  assert.equal((await request('ai/settings')).hasKey, false);
+  assert.ok(cloudLists.every((item) => item.provider === 'deepseek' && item.key === undefined));
+  await page.getByRole('button', { name: '模型设置', exact: true }).click();
   await providerPicker.selectOption('custom');
   await page.getByLabel('服务地址').fill('http://127.0.0.1:' + model.address().port + '/v1');
   await page.getByRole('button', { name: '读取模型列表' }).click();

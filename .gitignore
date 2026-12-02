@@ -6,6 +6,7 @@ test-results/
 *.log
 .env
 .env.local
+ai-credentials/
 *.pem
 *.pfx
 .tmp/

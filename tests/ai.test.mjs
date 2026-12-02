@@ -66,7 +66,7 @@ test('Ollama adapter sends context and selected model, skills persist across lau
   });
   assert.equal((await request('skills', 'DELETE', { id: c.skills[0].id })).skills.length, 0);
 });
-test('Custom adapter keeps secrets only in memory; changing address removes old credential; no insecure remote HTTP', async (t) => {
+test('Custom adapter hides secrets from settings and isolates credentials by address', async (t) => {
   const calls = [];
   const { request, dir } = await setup(t, async (url, o) => {
     calls.push([url, o.headers]);
@@ -143,6 +143,16 @@ test('Built-in services have working offline choices and route the selected mode
   });
   const { providers } = await request('settings');
   assert.equal(new Set(providers.map((p) => p.id)).size, providers.length);
+  for (const [id, currentModels] of Object.entries({
+    openai: ['gpt-6.2-sol', 'gpt-6.2-astra'],
+    zhipu: ['glm-5.4'],
+    qwen: ['qwen4-max'],
+    gemini: ['gemini-4-neon'],
+    anthropic: ['claude-fable-5-2'],
+  })) {
+    const preset = providers.find((p) => p.id === id);
+    for (const model of currentModels) assert.ok(preset?.models.includes(model), model);
+  }
   for (const [id, host] of Object.entries({
     openai: 'api.openai.com',
     anthropic: 'api.anthropic.com',
@@ -202,8 +212,12 @@ test('Account discovery handles Claude pagination, Gemini IDs and multi-provider
     assert.equal(new Headers(options.headers).get('authorization'), null);
     return Response.json({
       data: [
-        { id: 'org/text', architecture: { output_modalities: ['text'] } },
+        { id: 'org/undated-b' },
+        { id: 'org/undated-a' },
+        { id: 'org/text', created: 1760010000, architecture: { output_modalities: ['text'] } },
+        { id: 'org/latest', created_at: '2026-12-01T00:00:00Z' },
         { id: 'org/pictures', architecture: { output_modalities: ['image'] } },
+        { id: 'org/latest:batch', architecture: { output_modalities: ['text'] } },
       ],
     });
   });
@@ -212,12 +226,49 @@ test('Account discovery handles Claude pagination, Gemini IDs and multi-provider
     models: ['claude-one', 'claude-two'],
   });
   assert.deepEqual(await preview('gemini', 'test-token'), { models: ['gemini-a', 'gemini-b'] });
-  assert.deepEqual(await preview('openrouter'), { models: ['org/text'] });
-  await assert.rejects(preview('qwen', 'test-token'));
+  assert.deepEqual(await preview('openrouter'), {
+    models: ['org/latest', 'org/text', 'org/undated-b', 'org/undated-a'],
+  });
+  await assert.rejects(preview('minimax', 'test-token'));
   assert.equal(calls.length, 4);
   const after = await request('settings');
   assert.equal(after.provider, 'ollama');
   assert.deepEqual(after.keyedProviders, []);
+});
+
+test('Qwen regional catalogues page through text-generation models at the matching origin', async (t) => {
+  const calls = [];
+  const { request } = await setup(t, async (address, options) => {
+    const url = new URL(address);
+    calls.push(url.hostname);
+    assert.equal(url.pathname, '/api/v1/models');
+    assert.equal(url.searchParams.get('capabilities'), 'TG');
+    assert.equal(url.searchParams.get('providers'), 'qwen');
+    assert.ok(Number(url.searchParams.get('page_size')) > 0);
+    const region = url.hostname === 'dashscope.aliyuncs.com' ? 'qwen' : 'qwen-intl';
+    assert.equal(new Headers(options.headers).get('authorization'), 'Bearer test-' + region);
+    const page = Number(url.searchParams.get('page_no'));
+    assert.ok(page === 1 || page === 2);
+    return Response.json({
+      output: {
+        total: 2,
+        page_no: page,
+        page_size: 1,
+        models: [{ model: 'qwen-page-' + page, capabilities: ['TG'] }],
+      },
+    });
+  });
+  for (const provider of ['qwen', 'qwen-intl']) {
+    assert.deepEqual(await request('models', 'POST', { provider, key: 'test-' + provider }), {
+      models: ['qwen-page-1', 'qwen-page-2'],
+    });
+  }
+  assert.deepEqual(calls, [
+    'dashscope.aliyuncs.com',
+    'dashscope.aliyuncs.com',
+    'dashscope-intl.aliyuncs.com',
+    'dashscope-intl.aliyuncs.com',
+  ]);
 });
 
 test('Previewing another connection never saves its settings or forwards a stored credential to it', async (t) => {
@@ -283,8 +334,10 @@ test('Previewing another connection never saves its settings or forwards a store
   }
   await restart();
   const after = await settings();
-  assert.deepEqual(after.keyedProviders, []);
-  assert.equal(after.hasKey, false);
+  const persistent = process.platform === 'win32';
+  assert.equal(after.keyStorage, persistent ? 'windows-dpapi' : 'session');
+  assert.deepEqual([...after.keyedProviders].sort(), persistent ? ['anthropic', 'openai'] : []);
+  assert.equal(after.hasKey, persistent);
   assert.equal(after.provider, 'openai');
   assert.equal(after.models.anthropic, 'claude-test');
 });

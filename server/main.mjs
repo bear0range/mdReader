@@ -39,7 +39,7 @@ if (baseProfile && path.resolve(baseProfile) !== dataDir) {
     if (error.code !== 'ENOENT' && error.code !== 'EEXIST') throw error;
   }
 }
-const ai = await createAIService({ dataDir });
+const ai = await createAIService({ dataDir, credentialDir: baseProfile || dataDir });
 const updates = await createUpdateService({ dataDir });
 const fail = (code, msg) => {
   throw Object.assign(new Error(msg), { status: code });

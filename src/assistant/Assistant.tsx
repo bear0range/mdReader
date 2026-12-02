@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { diffWordsWithSpace } from 'diff';
 import {
   ArrowUp,
@@ -29,6 +29,7 @@ type Settings = {
   endpoints: Record<string, string>;
   models: Record<string, string>;
   keyedProviders: string[];
+  keyStorage: 'windows-dpapi' | 'session';
   hasKey: boolean;
   skills: Skill[];
 };
@@ -41,6 +42,7 @@ type Props = {
   onClose: () => void;
 };
 type Proposal = { original: string; start: number; end: number; replacement: string };
+type ConnectionDraft = { provider: string; endpoint?: string; key?: string };
 async function api<T>(
   route: string,
   method = 'GET',
@@ -80,6 +82,7 @@ function ModelConnection({
   const [model, setModel] = useState(config.models[providerId] || provider.models[0] || '');
   const [manual, setManual] = useState(false);
   const [key, setKey] = useState('');
+  const [forgetKey, setForgetKey] = useState(false);
   const [fetched, setFetched] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState<'models' | 'save' | null>(null);
@@ -101,18 +104,50 @@ function ModelConnection({
     model && !manual && !accountOptions.includes(model) && !presetOptions.includes(model);
   const sameEndpoint = !provider.editableEndpoint || endpoint === config.endpoints[providerId];
   const hasKey = sameEndpoint && config.keyedProviders.includes(providerId);
-  const missingKey = provider.requiresKey && !key.trim() && !hasKey;
+  const missingKey = provider.requiresKey && !key.trim() && (!hasKey || forgetKey);
   const canRead =
     (!missingKey || providerId === 'openrouter') &&
     (!provider.editableEndpoint || !!endpoint.trim());
   const saving = pending === 'save';
+  const persistent = config.keyStorage === 'windows-dpapi';
+  const autoRead =
+    provider.supportsModelList &&
+    !provider.editableEndpoint &&
+    !key &&
+    !forgetKey &&
+    (hasKey || providerId === 'openrouter');
+
+  const readModels = useCallback(async (draft: ConnectionDraft, ac: AbortController) => {
+    request.current?.abort();
+    request.current = ac;
+    setPending('models');
+    setError('');
+    try {
+      const result = await api<{ models: string[] }>('models', 'POST', draft, ac.signal);
+      if (ac.signal.aborted) return;
+      setFetched(result.models);
+      setModel((current) => current || result.models[0] || '');
+    } catch (e) {
+      if (!ac.signal.aborted) setError(message(e) + ' 可继续选择已有型号或输入模型 ID。');
+    } finally {
+      if (!ac.signal.aborted) setPending(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!autoRead) return;
+    const ac = new AbortController();
+    void readModels({ provider: providerId }, ac);
+    return () => ac.abort();
+  }, [autoRead, providerId, readModels]);
 
   function resetDiscovery() {
     request.current?.abort();
     setPending(null);
+    setError('');
     setFetched(null);
     setQuery('');
-    setError('');
+    setForgetKey(false);
   }
 
   function choose(id: string) {
@@ -125,32 +160,28 @@ function ModelConnection({
     setKey('');
   }
 
-  async function connect(action: 'models' | 'save') {
+  function draft(): ConnectionDraft {
+    return {
+      provider: providerId,
+      ...(provider.editableEndpoint ? { endpoint: endpoint.trim() } : {}),
+      ...(forgetKey ? { key: '' } : key.trim() ? { key: key.trim() } : {}),
+    };
+  }
+
+  async function save() {
     request.current?.abort();
     const ac = new AbortController();
     request.current = ac;
-    setPending(action);
+    setPending('save');
     setError('');
-    const connection = {
-      provider: providerId,
-      ...(provider.editableEndpoint ? { endpoint: endpoint.trim() } : {}),
-      ...(key.trim() ? { key: key.trim() } : {}),
-    };
     try {
-      if (action === 'models') {
-        const result = await api<{ models: string[] }>('models', 'POST', connection, ac.signal);
-        if (ac.signal.aborted) return;
-        setFetched(result.models);
-        setModel((current) => current || result.models[0] || '');
-      } else {
-        const next = await api<Settings>(
-          'settings',
-          'PUT',
-          { ...connection, model: model.trim() },
-          ac.signal,
-        );
-        if (!ac.signal.aborted) onSaved(next);
-      }
+      const next = await api<Settings>(
+        'settings',
+        'PUT',
+        { ...draft(), model: model.trim() },
+        ac.signal,
+      );
+      if (!ac.signal.aborted) onSaved(next);
     } catch (e) {
       if (!ac.signal.aborted) setError(message(e));
     } finally {
@@ -163,7 +194,7 @@ function ModelConnection({
       className="ai-connection"
       onSubmit={(e) => {
         e.preventDefault();
-        void connect('save');
+        void save();
       }}
     >
       <label>
@@ -269,14 +300,36 @@ function ModelConnection({
         </label>
       )}
       {(provider.requiresKey || providerId === 'custom') && (
-        <label>
-          <span>API 密钥{!provider.requiresKey && <span className="ai-optional">选填</span>}</span>
+        <div className="ai-key-field">
+          <div className="ai-key-label">
+            <label htmlFor="ai-provider-key">
+              <span>
+                API 密钥{!provider.requiresKey && <span className="ai-optional">选填</span>}
+              </span>
+            </label>
+            {hasKey && (
+              <button
+                type="button"
+                className="ai-link"
+                disabled={saving}
+                onClick={() => {
+                  resetDiscovery();
+                  setForgetKey(!forgetKey);
+                  setKey('');
+                }}
+              >
+                {forgetKey ? '撤销删除' : '删除密钥'}
+              </button>
+            )}
+          </div>
           <input
+            id="ai-provider-key"
             type="password"
             aria-label="API 密钥"
+            aria-describedby="ai-key-state"
             autoComplete="off"
             spellCheck={false}
-            placeholder={hasKey ? '本次运行已配置' : '输入该服务的 API 密钥'}
+            placeholder={hasKey ? '输入新密钥以替换' : '输入该服务的 API 密钥'}
             disabled={saving}
             value={key}
             maxLength={4096}
@@ -285,8 +338,22 @@ function ModelConnection({
               setKey(e.target.value);
             }}
           />
-          <small>密钥仅在墨页本次运行期间有效。</small>
-        </label>
+          <small id="ai-key-state" role="status">
+            {forgetKey
+              ? '保存连接后将删除此密钥。'
+              : key.trim()
+                ? hasKey
+                  ? '新密钥待保存，将替换原密钥。'
+                  : '新密钥待保存。'
+                : hasKey
+                  ? persistent
+                    ? '已保存到本机'
+                    : '本次运行已配置'
+                  : persistent
+                    ? '保存连接时，Windows 将为当前用户加密保存密钥。'
+                    : '密钥仅在本次运行期间有效。'}
+          </small>
+        </div>
       )}
       {provider.supportsModelList && (
         <div className="ai-discovery">
@@ -301,7 +368,7 @@ function ModelConnection({
                   ? '请先填写该服务的 API 密钥'
                   : '请先填写服务地址'
             }
-            onClick={() => void connect('models')}
+            onClick={() => void readModels(draft(), new AbortController())}
           >
             <RefreshCw size={13} />
             {pending === 'models' ? '正在读取模型…' : '读取模型列表'}
@@ -320,7 +387,7 @@ function ModelConnection({
           {error}
         </p>
       )}
-      <button className="ai-primary" disabled={!!pending || !model.trim()}>
+      <button className="ai-primary" disabled={saving || !model.trim()}>
         {saving ? '正在保存…' : '保存连接'}
       </button>
     </form>
