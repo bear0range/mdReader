@@ -74,7 +74,7 @@ try {
   await page.getByRole('button', { name: '山径观察手记.md', exact: true }).click();
   await page.locator('.moye-editor h1').filter({ hasText: '山径观察手记' }).waitFor();
   const button = (name) => page.getByRole('button', { name, exact: true });
-  async function assertRounded(skin, selectors) {
+  async function assertRadii(skin, selectors, allowed = ['5px', '8px', '12px']) {
     const radii = await page.evaluate(
       (selectors) =>
         selectors.map((selector) => {
@@ -84,10 +84,7 @@ try {
       selectors,
     );
     for (const [selector, radius] of radii) {
-      assert.ok(
-        ['5px', '8px', '12px'].includes(radius),
-        skin + ' ' + selector + ' radius: ' + radius,
-      );
+      assert.ok(allowed.includes(radius), skin + ' ' + selector + ' radius: ' + radius);
     }
   }
   async function select(id, checkGallery = false) {
@@ -95,7 +92,25 @@ try {
     await page.locator('[data-skin-id="' + id + '"]').click();
     await page.waitForFunction((id) => document.documentElement.dataset.scene === id, id);
     if (checkGallery) {
-      await assertRounded(id, ['.modal', '.skin-jacket', '.skin-tile', '.skin-tile .skin-cover']);
+      await assertRadii(id, [
+        '.modal',
+        '.skin-jacket',
+        '.skin-tile',
+        '.skin-tile .skin-cover',
+        '.skin-sample-pages',
+        '.skin-demo-tools button',
+      ]);
+      await assertRadii(
+        id,
+        ['.skin-jacket > .skin-cover', '.skin-demo-tools', '.skin-demo-sheet'],
+        ['0px'],
+      );
+      for (const selector of ['.skin-jacket', '.skin-sample-pages']) {
+        const overflow = await page
+          .locator(selector)
+          .evaluate((el) => getComputedStyle(el).overflow);
+        assert.match(overflow, /^(clip|hidden)$/, id + ' ' + selector + ' clips child fills');
+      }
     }
     await button('关闭对话框').click();
     await page.waitForFunction(
@@ -131,9 +146,35 @@ try {
   });
   for (const skin of builtInSkins) {
     await select(skin.id, true);
+    await assertRadii(
+      skin.id,
+      [
+        '.sidebar',
+        '.brand-row',
+        '.tabbar',
+        '.document-bar',
+        '.format-bar',
+        '.scene-desk',
+        '.outline',
+        '.statusbar',
+      ],
+      ['0px'],
+    );
+    const gaps = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return [
+        box('.tabbar').left - box('.sidebar').right,
+        box('.document-bar').top - box('.tabbar').bottom,
+        box('.format-bar').top - box('.document-bar').bottom,
+        box('.scene-desk').top - box('.format-bar').bottom,
+        box('.outline').left - box('.scene-desk').right,
+        box('.statusbar').top - box('.scene-desk').bottom,
+      ];
+    });
+    assert.deepEqual(gaps, [0, 0, 0, 0, 0, 0], skin.id + ' connected panel edges');
     await button('导出').click();
     await page.locator('.doc-actions .popover').waitFor();
-    await assertRounded(skin.id, [
+    await assertRadii(skin.id, [
       '.doc-actions .popover',
       '.doc-actions .popover button',
       '.workspace-switch',

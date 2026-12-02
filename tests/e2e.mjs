@@ -160,6 +160,13 @@ try {
   assert.equal(await source.inputValue(), content);
   await page.getByRole('button', { name: 'AI 助手', exact: true }).click();
   await page.getByRole('button', { name: '模型设置', exact: true }).click();
+  for (const selector of ['.assistant-slot', '.ai-pane']) {
+    assert.equal(
+      await page.locator(selector).evaluate((el) => getComputedStyle(el).borderRadius),
+      '0px',
+      selector + ' fills its docked corners',
+    );
+  }
   const providerPicker = page.getByLabel('服务', { exact: true });
   const modelPicker = page.getByLabel('模型', { exact: true });
   const secretInput = page.locator('.ai-pane input[type=password]');
@@ -350,6 +357,11 @@ try {
     baseRevision: revision,
   });
   await page.reload();
+  assert.equal(
+    await page.locator('.document-alert').evaluate((el) => getComputedStyle(el).borderRadius),
+    '0px',
+    'recovery banner fills the seam between toolbar and document',
+  );
   await page.getByRole('button', { name: /恢复草稿/ }).click();
   await diskContains('从中断中恢复');
   await writeFile(join(root, '验收.md'), '外部修改', 'utf8');

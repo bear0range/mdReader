@@ -86,20 +86,8 @@ textarea,
 select {
   border-radius: var(--radius-control);
 }
-.app
-  :is(
-    .sidebar,
-    .brand-row,
-    .tabbar,
-    .document-bar,
-    .format-bar,
-    .outline,
-    .assistant-slot,
-    .statusbar,
-    .scene-desk,
-    .manuscript,
-    .document-alert
-  ),
+/* Docked regions meet edge to edge. Only the sheet and floating surfaces curve here. */
+.manuscript,
 .modal,
 .popover,
 .toast {

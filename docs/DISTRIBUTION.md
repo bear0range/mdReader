@@ -4,7 +4,7 @@
 
 1.0.1 修复了 Edge 把窗口请求交给已有进程时，启动器提前关闭本地服务的问题。安装器会同时更新已有安装的启动器，并为当前用户注册 `moye-mdreader://open`。在仓库根目录直接打开 `index.html` 后，可通过“打开墨页”进入桌面编辑器。
 
-Windows 10/11 x64 用户运行 `release/Moye-1.7.1-win-x64-Setup.exe`，在安装窗口中输入或浏览选择安装目录，并选择是否创建桌面快捷方式。完成后从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
+Windows 10/11 x64 用户运行 `release/Moye-1.7.2-win-x64-Setup.exe`，在安装窗口中输入或浏览选择安装目录，并选择是否创建桌面快捷方式。完成后从开始菜单选择「墨页」。程序使用当前用户权限。安装包内含 Node.js、Pandoc、编译后的本地服务和前端。系统须具备 .NET Framework 4.7.2 或更新版本，及 Microsoft Edge 或 Google Chrome。
 
 程序默认安装在 `%LOCALAPPDATA%\Programs\Moye`，数据默认位于 `%LOCALAPPDATA%\MoyeEditor`。工作区可以是用户选择的其他目录。开始菜单快捷方式指向所选安装目录内的 `Moye.exe`。启动器选择空闲的本机端口，在浏览器应用窗口内显示编辑器。关闭窗口会停止本机服务。
 
@@ -52,8 +52,8 @@ openssl pkey -in publisher-private.pem -pubout -out publisher-public.pem
 在项目目录执行以下示例，示例域名和密钥路径应替换为实际值。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Version 1.7.1 -Feed https://updates.example.org/moye/release.json -PublicKeyFile D:\keys\publisher-public.pem
-node scripts/release-manifest.mjs 1.7.1 release/Moye-1.7.1-win-x64-Setup.exe https://updates.example.org/moye/Moye-1.7.1-win-x64-Setup.exe D:\keys\publisher-private.pem release/release.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1 -Version 1.7.2 -Feed https://updates.example.org/moye/release.json -PublicKeyFile D:\keys\publisher-public.pem
+node scripts/release-manifest.mjs 1.7.2 release/Moye-1.7.2-win-x64-Setup.exe https://updates.example.org/moye/Moye-1.7.2-win-x64-Setup.exe D:\keys\publisher-private.pem release/release.json
 ```
 
 1.3.0 启动三秒后、随后每 30 分钟检查一次，也可手动检查。发现已签名的新版后，本机服务向已打开的编辑器推送事件。选择下载安装后，服务校验安装包大小与 SHA-256，再运行安装器原子切换版本指针。当前窗口可继续写作。若新版主工作台启动失败，启动器尝试上一版并恢复版本指针。旧版独立离线渠道延续其自动安装行为。
@@ -66,12 +66,12 @@ node scripts/release-manifest.mjs 1.7.1 release/Moye-1.7.1-win-x64-Setup.exe htt
 
 ```powershell
 node --test tests/updates.test.mjs
-node tests/updates-desktop.mjs release/Moye-1.7.1-win-x64-Setup.exe
-node tests/updates-desktop.mjs release/Moye-1.7.1-win-x64-Setup.exe --window
-node tests/desktop-reopen-upgrade.mjs release/Moye-1.7.0-win-x64-Setup.exe release/Moye-1.7.1-win-x64-Setup.exe
-node tests/install-options.mjs release/Moye-1.7.1-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
-node tests/install-options-open.mjs release/Moye-1.7.1-win-x64-Setup.exe
-node tests/install-options-mixed-update.mjs release/Moye-1.7.1-win-x64-Setup.exe --published
+node tests/updates-desktop.mjs release/Moye-1.7.2-win-x64-Setup.exe
+node tests/updates-desktop.mjs release/Moye-1.7.2-win-x64-Setup.exe --window
+node tests/desktop-reopen-upgrade.mjs release/Moye-1.7.1-win-x64-Setup.exe release/Moye-1.7.2-win-x64-Setup.exe
+node tests/install-options.mjs release/Moye-1.7.2-win-x64-Setup.exe release/Moye-1.0.1-win-x64-Setup.exe
+node tests/install-options-open.mjs release/Moye-1.7.2-win-x64-Setup.exe
+node tests/install-options-mixed-update.mjs release/Moye-1.7.2-win-x64-Setup.exe --published
 ```
 
 第一条命令覆盖签名、完整性、重复检查、重试以及协议和版本限制。第二条命令在临时目录静默安装实际发行包，启动本地服务、读取编辑器首页，然后通过临时签名的本地清单驱动自动更新，验证新版启动、启动损坏回退和数据保留。第三条命令额外打开实际应用窗口，通过其进程和页面标题确认加载，关闭后检查启动器与本地服务均已退出。临时目录与密钥在测试结束时清理。`Moye.exe --verify` 可在本机仅探测已安装版本的服务与页面，并通过进程退出码报告结果。
