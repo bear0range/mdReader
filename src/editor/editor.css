@@ -42,7 +42,8 @@
 .md-code-frame {
   margin: 1.1em 0;
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  border-radius: 7px;
+  border-radius: var(--radius-panel);
+  background-color: var(--soft);
   overflow: hidden;
 }
 .md-code-tools {
@@ -61,7 +62,7 @@
   cursor: pointer;
   padding: 2px 7px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: inherit;
 }
@@ -79,10 +80,11 @@
   margin: auto;
   max-width: 100%;
 }
-.md-code-frame pre {
+.moye-editor .md-code-frame pre {
   margin: 0 !important;
   border: none !important;
-  border-radius: 0 !important;
+  border-radius: inherit;
+  background: transparent;
   padding: 12px 16px;
   overflow: auto;
 }
@@ -96,6 +98,7 @@
 }
 .moye-editor li.ProseMirror-selectednode {
   outline: 2px solid #8cf;
+  border-radius: var(--radius-small);
 }
 .moye-editor li.ProseMirror-selectednode::after {
   content: none;
@@ -112,6 +115,29 @@
   height: 1em;
   accent-color: var(--accent, #35684f);
 }
+@media (forced-colors: none) {
+  :root[data-skin] .moye-editor li[data-checked] > input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-small);
+    background: var(--paper);
+    padding: 0;
+  }
+  :root[data-skin] .moye-editor li[data-checked] > input:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  :root[data-skin] .moye-editor li[data-checked] > input:checked::after {
+    content: '';
+    width: 0.25em;
+    height: 0.48em;
+    border: solid var(--paper);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+}
 .moye-editor li[data-checked='true'] > .md-item-body > p:first-child {
   opacity: 0.63;
   text-decoration: line-through;
@@ -123,14 +149,14 @@
   font: inherit;
   color: var(--muted, #69756d);
   background: color-mix(in srgb, currentColor 6%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   padding: 1px 5px;
 }
 .md-link-dialog {
   color: inherit;
   background: var(--panel, Canvas);
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   padding: 22px;
   width: min(360px, 90vw);
   box-shadow: 0 16px 60px #0002;
@@ -154,13 +180,38 @@
   color: inherit;
   background: transparent;
   border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   padding: 8px;
 }
 .md-link-dialog footer {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+.md-link-dialog footer button {
+  border-radius: var(--radius-control);
+}
+
+.moye-editor.ProseMirror :is(blockquote, img, pre) {
+  border-radius: var(--radius-panel);
+}
+/* One rounded perimeter and a single divider between adjacent editable cells. */
+.moye-editor.ProseMirror table {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.moye-editor.ProseMirror :is(th, td) {
+  border: 0;
+}
+.moye-editor.ProseMirror tr > :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid var(--rule);
+}
+.moye-editor.ProseMirror tr + tr > :is(th, td),
+.moye-editor.ProseMirror table > :is(thead, tbody) + :is(tbody, tfoot) > tr:first-child > * {
+  border-block-start: 1px solid var(--rule);
 }
 
 /* Keep each rule at its line's static vertical position and pin its left
@@ -182,7 +233,7 @@
 }
 .md-active-line {
   background: color-mix(in srgb, var(--accent, #32829c) 7%, transparent);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
 }
 .md-active-block:has(> .ProseMirror-trailingBreak):not(:has(.md-active-line)) {
   background: color-mix(in srgb, var(--accent, #32829c) 6%, transparent);
@@ -260,7 +311,7 @@
 }
 .md-source-active {
   background: color-mix(in srgb, var(--accent, #32829c) 7%, transparent);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
 }
 .moye-source-frame .moye-source {
   position: absolute;
@@ -304,6 +355,9 @@
 .moye-editor .md-active-line,
 .md-source-line.md-source-active {
   background-color: var(--editor-line-fill);
+}
+.moye-editor :is(p, h1, h2, h3, h4, h5, h6).md-active-block {
+  border-radius: var(--radius-small);
 }
 .md-break-mark {
   display: inline-block;

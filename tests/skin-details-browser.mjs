@@ -48,6 +48,7 @@ function readToolbar() {
     title: el.title,
     shortcut: el.getAttribute('aria-keyshortcuts'),
     enabled: !el.disabled && el.getAttribute('aria-pressed') !== 'true',
+    radius: getComputedStyle(el).borderRadius,
     color: rgb(getComputedStyle(el).color),
   }));
   return { paper, ink, tools };
@@ -72,6 +73,7 @@ async function checkCatalog(page) {
         const expected = skin.details.controls.tools[key];
         assert.ok(tool && expected && tool.title.includes(expected.label), label + '/' + key);
         assert.equal(tool.tone, expected.tone);
+        assert.equal(tool.radius, '8px', label + '/' + key + ' control radius');
         assert.ok(tool.shortcut && /Ctrl|⌘/.test(tool.title), label + '/' + key + ' shortcut');
         if (tool.enabled) {
           assert.ok(contrast(tool.color, paper) >= 3, label + '/' + key + ' icon contrast');
@@ -131,8 +133,6 @@ export async function testSkinDetails(page) {
   assert.ok(parseFloat(textStyle.rule) > 0 && parseFloat(textStyle.quote) > 0);
   assert.ok(!['rgba(0, 0, 0, 0)', 'transparent'].includes(textStyle.selection));
   const bold = page.locator('.format-bar [data-skin-tool="bold"]');
-  const radius = await bold.evaluate((el) => parseFloat(getComputedStyle(el).borderRadius));
-  assert.ok(radius <= 1, 'square corners on the letterpress toolbar: ' + radius);
   assert.match(await bold.getAttribute('title'), /重压铅字.*Ctrl\+B/);
   await bold.hover();
   await page.mouse.down();

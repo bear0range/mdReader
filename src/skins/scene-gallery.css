@@ -45,7 +45,7 @@
   display: flex;
   border: 1px solid var(--rule);
   padding: 2px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 .skin-shelf-heading button {
   padding: 4px 8px;
@@ -54,7 +54,7 @@
 .skin-shelf-heading button[aria-pressed='true'] {
   background: var(--solid);
   color: var(--reverse);
-  border-radius: 3px;
+  border-radius: var(--radius-small);
 }
 .skin-tile-concept {
   display: block;
@@ -73,7 +73,6 @@
 }
 .skin-gallery-root .skin-tile .skin-cover {
   aspect-ratio: 2;
-  border-radius: 2px;
 }
 .skin-gallery-root .skin-tile:has(img[src*='/previews/']) .skin-cover {
   aspect-ratio: 1.6;
@@ -83,9 +82,6 @@
 }
 .modal:has(.skin-gallery-root) {
   width: min(100%, 1080px);
-}
-.skin-gallery-root .skin-jacket {
-  border-radius: 1px;
 }
 .skin-gallery-root .skin-jacket-label {
   border-top: 3px solid var(--skin-decoration);

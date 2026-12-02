@@ -74,10 +74,29 @@ try {
   await page.getByRole('button', { name: '山径观察手记.md', exact: true }).click();
   await page.locator('.moye-editor h1').filter({ hasText: '山径观察手记' }).waitFor();
   const button = (name) => page.getByRole('button', { name, exact: true });
-  async function select(id) {
+  async function assertRounded(skin, selectors) {
+    const radii = await page.evaluate(
+      (selectors) =>
+        selectors.map((selector) => {
+          const element = document.querySelector(selector);
+          return [selector, element && getComputedStyle(element).borderRadius];
+        }),
+      selectors,
+    );
+    for (const [selector, radius] of radii) {
+      assert.ok(
+        ['5px', '8px', '12px'].includes(radius),
+        skin + ' ' + selector + ' radius: ' + radius,
+      );
+    }
+  }
+  async function select(id, checkGallery = false) {
     await button('浏览视觉皮肤').click();
     await page.locator('[data-skin-id="' + id + '"]').click();
     await page.waitForFunction((id) => document.documentElement.dataset.scene === id, id);
+    if (checkGallery) {
+      await assertRounded(id, ['.modal', '.skin-jacket', '.skin-tile', '.skin-tile .skin-cover']);
+    }
     await button('关闭对话框').click();
     await page.waitForFunction(
       () =>
@@ -111,7 +130,31 @@ try {
     return { names, record };
   });
   for (const skin of builtInSkins) {
-    await select(skin.id);
+    await select(skin.id, true);
+    await button('导出').click();
+    await page.locator('.doc-actions .popover').waitFor();
+    await assertRounded(skin.id, [
+      '.doc-actions .popover',
+      '.doc-actions .popover button',
+      '.workspace-switch',
+      '.file-row.current',
+      '.tab.active',
+      '.scene-shelf-button',
+      '.format-bar [data-skin-tool="bold"]',
+      '.manuscript',
+      '.moye-editor blockquote',
+      '.moye-editor pre',
+      '.moye-editor table',
+      '.moye-editor img',
+    ]);
+    const tableStyle = await page.locator('.moye-editor table').evaluate((table) => {
+      const style = getComputedStyle(table);
+      return { borders: style.borderCollapse, clip: style.overflow };
+    });
+    assert.equal(tableStyle.borders, 'separate', skin.id + ' rounded table perimeter');
+    assert.match(tableStyle.clip, /^(clip|hidden)$/, skin.id + ' table cells clipped to perimeter');
+    await page.keyboard.press('Escape');
+    await page.locator('.doc-actions .popover').waitFor({ state: 'detached' });
     const dimensions = await page.evaluate(async () => {
       const image = new Image();
       image.src = JSON.parse(

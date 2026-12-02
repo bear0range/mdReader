@@ -69,7 +69,7 @@
 
 | 路径 | 可用值与行为 |
 | --- | --- |
-| `controls.shape` | `square`、`soft`、`pill`，定义控件边角。 |
+| `controls.shape` | 兼容旧皮肤的 `square`、`soft`、`pill` 值，导入和导出时保留。工作台与皮肤预览统一使用圆角控件。 |
 | `controls.press` | `none`、`lift`、`sink`、`ring`、`spring`，定义控件按下反馈。 |
 | `controls.typing` | `none`、`ink`、`spark`、`pixel`、`petal`，定义正文输入时光标附近的短暂反馈。 |
 | `controls.tools` | 可针对 `bold`、`italic`、`quote`、`bullet`、`ordered`、`code`、`table`、`undo`、`redo` 指定主题词条。每项包含纯文本 `label`（1～16 个 Unicode 字符）和 `tone`（`accent`、`decoration` 或 `ink`）。 |

@@ -29,20 +29,15 @@
   border-block: 4px double var(--accent);
   padding-block: 0.22em;
 }
-:root[data-binding='press'] :is(.modal, .popover, .file-row, .tab) {
-  border-radius: 0;
-}
 :root[data-binding='console'] {
   --drift: engraving-scan;
   --reveal: scene-scan;
 }
 :root[data-binding='console'] :is(.outline, .statusbar, .popover, .tab) {
-  border-radius: 0;
   border-color: var(--edge);
 }
 :root[data-binding='console'] .moye-editor pre {
   border-left: 4px solid var(--accent);
-  border-radius: 0;
 }
 :root[data-binding='stage'] {
   --drift: engraving-beat;
@@ -58,13 +53,9 @@
 }
 :root[data-binding='postcard'] .moye-editor blockquote {
   border: 1px dashed var(--accent);
-  border-radius: 8px;
 }
 :root[data-binding='portal'] {
   --drift: engraving-rise;
-}
-:root[data-binding='portal'] .moye-editor blockquote {
-  border-radius: 0 24px 24px 0;
 }
 :root[data-binding='landscape'] {
   --drift: engraving-sway;
@@ -156,11 +147,9 @@
 }
 :root[data-scene='letterpress'] .outline-level {
   border-bottom: 2px solid var(--skin-decoration);
-  border-radius: 0;
 }
 :root[data-scene='green-terminal'] .manuscript {
   border: 5px ridge var(--edge);
-  border-radius: 14px 14px 0 0;
 }
 :root[data-scene='green-terminal'] .moye-editor h2 {
   border-bottom: 1px dashed var(--accent);
@@ -178,26 +167,33 @@
 }
 :root[data-scene='star-post'] .manuscript {
   border-inline: 6px solid transparent;
-  border-image: repeating-linear-gradient(
-      142deg,
-      var(--skin-accent) 0 8px,
-      var(--paper) 8px 15px,
-      var(--skin-decoration) 15px 23px,
-      var(--paper) 23px 30px
-    )
-    6;
+}
+/* Separate edge strips follow the paper's radius, including on long documents. */
+:root[data-scene='star-post'] .manuscript::before {
+  content: '';
+  position: absolute;
+  inset: 0 -6px;
+  border-radius: inherit;
+  pointer-events: none;
+  --airmail-stripe: repeating-linear-gradient(
+    142deg,
+    var(--skin-accent) 0 8px,
+    var(--paper) 8px 15px,
+    var(--skin-decoration) 15px 23px,
+    var(--paper) 23px 30px
+  );
+  background:
+    var(--airmail-stripe) left / 6px 100% no-repeat,
+    var(--airmail-stripe) right / 6px 100% no-repeat;
 }
 :root[data-scene='melon-soda'] .manuscript {
-  border-radius: 26px 26px 0 0;
   border-top: 4px double var(--edge);
 }
 :root[data-scene='honkai-valkyrie'] .outline-level {
-  border-radius: 0;
   transform: skewX(-8deg);
 }
 :root[data-scene='kirby-dreamland'] .manuscript {
   border: 3px solid var(--edge);
-  border-radius: 28px 28px 0 0;
 }
 :root[data-scene='pumpkin-farm'] .manuscript {
   border: 4px ridge var(--edge);

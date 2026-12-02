@@ -28,7 +28,7 @@
   flex: 0 0 clamp(65px, 12vh, 116px);
   margin: 10px 14px 14px;
   background: var(--skin-art) center / cover no-repeat;
-  border-radius: 4px;
+  border-radius: var(--radius-panel);
 }
 .sidebar > .sidebar-foot {
   order: 2;
@@ -54,8 +54,8 @@
 .skin-watermark {
   background: var(--skin-art, none) center / cover no-repeat;
   opacity: 0.105;
-  mask-image: radial-gradient( /* taste-skill-ignore: neutral image mask */
-    ellipse at 100% 100%,
+  mask-image: radial-gradient(
+    /* taste-skill-ignore: neutral image mask */ ellipse at 100% 100%,
     #000 20%,
     transparent 75%
   );
@@ -231,6 +231,7 @@
   overflow-wrap: anywhere;
 }
 .skin-cover {
+  border-radius: var(--radius-control);
   aspect-ratio: 1.75;
   width: 100%;
   position: relative;
@@ -270,7 +271,7 @@
 }
 .skin-jacket {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 .skin-jacket > .skin-cover {
@@ -307,6 +308,8 @@
   margin-top: 18px;
   width: fit-content;
   border: 1px solid color-mix(in srgb, var(--cover-ink) 13%, transparent);
+  border-radius: var(--radius-small);
+  overflow: hidden;
 }
 .skin-palette i {
   width: 17px;
@@ -332,7 +335,7 @@
   padding: 3px;
   width: 34px;
   min-height: 20px;
-  border-radius: 20px;
+  border-radius: var(--radius-control);
   background: var(--muted);
   color: var(--paper);
 }
@@ -385,7 +388,6 @@
   min-height: 30px;
   font-size: 13px;
   padding: 4px 11px;
-  border-radius: 4px;
   color: var(--muted);
 }
 .skin-filter button:hover {
@@ -416,10 +418,8 @@
   min-width: 0;
   padding: 0;
   align-self: start;
-  border-radius: 4px;
 }
 .skin-tile .skin-cover {
-  border-radius: 4px;
   border: 1px solid var(--line);
 }
 .skin-tile[aria-pressed='true'] .skin-cover {
@@ -533,7 +533,6 @@
     width: 60px;
     height: 70px;
     flex: none;
-    border-radius: 4px;
   }
   .skin-jacket-label {
     background: var(--paper);

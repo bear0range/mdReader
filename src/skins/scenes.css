@@ -28,6 +28,7 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  overflow: clip;
 }
 :root[data-scene] .scene-desk {
   position: relative;
@@ -43,7 +44,7 @@
   content: '';
   inset: 0 0 clamp(115px, 18vh, 180px);
   margin: 0;
-  border-radius: 0;
+  border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(155deg, var(--accent) 42%, var(--skin-decoration));
   mask: var(--cabinet-art) 50% 100% / min(100%, 265px) auto no-repeat;
@@ -64,6 +65,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   background: var(--accent);
   mask: var(--ribbon-art) right bottom / auto 21px repeat-x;
@@ -124,7 +126,7 @@
 :root[data-scene] :is(.moye-editor, .moye-source) {
   text-shadow: 0 0 3px var(--paper);
 }
-:root[data-scene] .moye-editor :is(pre, th, td, blockquote) {
+:root[data-scene] .moye-editor :is(.md-code-frame, th, td, blockquote) {
   background-color: color-mix(in srgb, var(--scene-tone) 71%, transparent);
 }
 :root[data-scene] .moye-editor pre {
@@ -169,6 +171,7 @@
   color: var(--ink);
   text-align: left;
   border: var(--casing);
+  border-radius: var(--radius-panel);
   overflow: hidden;
   background: color-mix(in srgb, var(--scene-tone) 54%, transparent);
 }

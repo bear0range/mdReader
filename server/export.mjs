@@ -31,8 +31,20 @@ function execute(file, args, timeout = 60000) {
     });
   });
 }
-const css =
-  '@page{size:A4;margin:18mm}body{max-width:800px;margin:auto;padding:24px;color:#25282c;font:15px/1.75 "Microsoft YaHei",Arial,sans-serif}h1,h2,h3{line-height:1.3;break-after:avoid}blockquote{border-left:3px solid #89958c;margin:12px 0;padding:0 16px}pre{white-space:pre-wrap;background:#f3f4f3;padding:12px}img{max-width:100%;height:auto}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px 10px}a{color:#28558a}';
+const css = `
+  @page { size: A4; margin: 18mm; }
+  body { max-width: 800px; margin: auto; padding: 24px; color: #25282c; font: 15px/1.75 "Microsoft YaHei", Arial, sans-serif; }
+  h1, h2, h3 { line-height: 1.3; break-after: avoid; }
+  blockquote, pre, img, table { border-radius: 12px; }
+  blockquote { border-left: 3px solid #89958c; margin: 12px 0; padding: 2px 16px; background: #f6f7f6; }
+  pre { white-space: pre-wrap; background: #f3f4f3; padding: 12px; }
+  img { max-width: 100%; height: auto; }
+  table { border: 1px solid #ccc; border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 5px 10px; }
+  :is(th, td) + :is(th, td) { border-left: 1px solid #ccc; }
+  tr + tr > *, table > * + :is(tbody, tfoot) > tr:first-child > * { border-top: 1px solid #ccc; }
+  a { color: #28558a; }
+`;
 export async function makeExport(body, { workspace, root, appDir }) {
   if (!['pdf', 'docx', 'html'].includes(body.format) || typeof body.html !== 'string')
     fail(400, '导出参数无效');

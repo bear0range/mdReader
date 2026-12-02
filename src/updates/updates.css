@@ -31,7 +31,7 @@
   align-items: flex-start;
   padding: 8px 10px;
   background: var(--soft);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -48,6 +48,8 @@
   flex: 1;
   height: 7px;
   accent-color: var(--accent);
+  border-radius: var(--radius-small);
+  overflow: hidden;
 }
 .update-transfer small {
   font-variant-numeric: tabular-nums;
@@ -61,6 +63,7 @@
   padding: 13px 0 4px;
   font-size: 13px;
   list-style: none;
+  border-radius: var(--radius-control);
 }
 .update-credentials summary::-webkit-details-marker {
   display: none;
@@ -94,7 +97,7 @@
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   box-shadow: 0 4px 20px #0002;
 }
 .update-notice > svg {
